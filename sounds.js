@@ -1,0 +1,890 @@
+/* Pixel Fight - prozedurale Chiptune-SFX & Musik (WebAudio, keine externen Dateien).
+ * Plain-Script: setzt window.SFX = { unlock, play, music, setMuted, isMuted, setVolume,
+ *   setMusicVolume, setSfxVolume, getMusicVolume, getSfxVolume }. Speichert nichts selbst.
+ * Ohne AudioContext sind alle Funktionen No-Ops. Nichts hier wirft nach aussen.
+ */
+(function () {
+  'use strict';
+
+  var AC = (typeof window !== 'undefined') && (window.AudioContext || window.webkitAudioContext);
+
+  var ctx = null, master = null, comp = null, sfxBus = null, musicBus = null;
+  var noiseBuf = null, pulse25 = null, pulse12 = null;
+  var muted = false, volume = 0.8;
+  var lastPlayed = {};
+  var activeVoices = 0;
+  var MAX_VOICES = 28;
+  var MIN_GAP = 0.03; // s pro Effektname
+
+  // Kein localStorage: das Spiel speichert Einstellungen selbst (nur mit Zustimmung). Standard: nicht stumm.
+  var SFX_BASE = 0.7, MUSIC_BASE = 0.32;   // Bus-Pegel bei Faktor 1
+  var sfxVol = 0.8, musicVol = 0.8;        // Faktoren 0..1
+
+  // ---------- Setup ----------
+  function makePulse(duty) {
+    var n = 32, re = new Float32Array(n), im = new Float32Array(n);
+    for (var k = 1; k < n; k++) {
+      re[k] = Math.sin(2 * Math.PI * k * duty) / (k * Math.PI);
+      im[k] = (1 - Math.cos(2 * Math.PI * k * duty)) / (k * Math.PI);
+    }
+    return ctx.createPeriodicWave(re, im);
+  }
+
+  function init() {
+    if (ctx || !AC) return !!ctx;
+    try {
+      ctx = new AC();
+      comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -14; comp.knee.value = 12; comp.ratio.value = 4;
+      comp.attack.value = 0.003; comp.release.value = 0.2;
+      master = ctx.createGain();
+      master.gain.value = muted ? 0 : volume;
+      sfxBus = ctx.createGain(); sfxBus.gain.value = SFX_BASE * sfxVol;
+      musicBus = ctx.createGain(); musicBus.gain.value = MUSIC_BASE * musicVol;
+      sfxBus.connect(master); musicBus.connect(master);
+      master.connect(comp); comp.connect(ctx.destination);
+
+      var len = Math.floor(ctx.sampleRate * 1.0);
+      noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+
+      pulse25 = makePulse(0.25);
+      pulse12 = makePulse(0.125);
+      return true;
+    } catch (e) {
+      ctx = null;
+      return false;
+    }
+  }
+
+  // ---------- Bausteine ----------
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+  // Huellkurve: 0 -> peak (attack) -> ~0 (exponentiell bis t+dur)
+  function env(param, t, attack, peak, dur) {
+    param.setValueAtTime(0.0001, t);
+    param.linearRampToValueAtTime(peak, t + attack);
+    param.exponentialRampToValueAtTime(0.0001, t + Math.max(dur, attack + 0.01));
+  }
+
+  function setWave(osc, wave) {
+    if (wave === 'pulse25') osc.setPeriodicWave(pulse25);
+    else if (wave === 'pulse12') osc.setPeriodicWave(pulse12);
+    else osc.type = wave || 'square';
+  }
+
+  // o: {wave, f, f2, slide, t, dur, vol, attack, dest, vib, vibDepth}
+  function tone(o) {
+    var t = o.t != null ? o.t : ctx.currentTime;
+    var osc = ctx.createOscillator();
+    setWave(osc, o.wave);
+    osc.frequency.setValueAtTime(o.f, t);
+    if (o.f2) osc.frequency.exponentialRampToValueAtTime(Math.max(o.f2, 1), t + (o.slide || o.dur));
+    var g = ctx.createGain();
+    env(g.gain, t, o.attack || 0.004, o.vol || 0.3, o.dur);
+    osc.connect(g); g.connect(o.dest || sfxBus);
+    var lfo = null;
+    if (o.vib) {
+      lfo = ctx.createOscillator(); lfo.frequency.value = o.vib;
+      var lg = ctx.createGain(); lg.gain.value = o.vibDepth || 10;
+      lfo.connect(lg); lg.connect(osc.detune);
+      lfo.start(t); lfo.stop(t + o.dur + 0.05);
+    }
+    osc.start(t); osc.stop(t + o.dur + 0.05);
+    return osc;
+  }
+
+  // o: {t, dur, vol, ftype, f, f2, q, attack, dest}
+  function noise(o) {
+    var t = o.t != null ? o.t : ctx.currentTime;
+    var src = ctx.createBufferSource();
+    src.buffer = noiseBuf; src.loop = true;
+    var flt = ctx.createBiquadFilter();
+    flt.type = o.ftype || 'lowpass';
+    flt.frequency.setValueAtTime(o.f || 2000, t);
+    if (o.f2) flt.frequency.exponentialRampToValueAtTime(Math.max(o.f2, 20), t + o.dur);
+    flt.Q.value = o.q || 1;
+    var g = ctx.createGain();
+    env(g.gain, t, o.attack || 0.002, o.vol || 0.3, o.dur);
+    src.connect(flt); flt.connect(g); g.connect(o.dest || sfxBus);
+    src.start(t, Math.random() * 0.9); src.stop(t + o.dur + 0.05);
+    return src;
+  }
+
+  function notes(list, opts) { // list: [[midi, startOffset, dur], ...]
+    var t0 = ctx.currentTime;
+    for (var i = 0; i < list.length; i++) {
+      var n = list[i];
+      tone({ wave: opts.wave, f: mtof(n[0]), t: t0 + n[1], dur: n[2], vol: opts.vol, attack: opts.attack, vib: opts.vib, vibDepth: opts.vibDepth });
+    }
+  }
+
+  // ---------- Effekte (geben ungefaehre Dauer in s zurueck) ----------
+  var FX = {
+    swing: function () {
+      var p = rnd(0.88, 1.14), t = ctx.currentTime;
+      noise({ t: t, dur: 0.16, vol: 0.35, ftype: 'bandpass', f: 700 * p, f2: 3200 * p, q: 2.5, attack: 0.03 });
+      tone({ wave: 'triangle', f: 500 * p, f2: 1100 * p, t: t, dur: 0.09, vol: 0.06 });
+      return 0.2;
+    },
+    hit: function () {
+      var p = rnd(0.85, 1.18), t = ctx.currentTime;
+      tone({ wave: 'square', f: 260 * p, f2: 70 * p, t: t, dur: 0.09, vol: 0.28 });
+      noise({ t: t, dur: 0.06, vol: 0.4, ftype: 'lowpass', f: 4000 * p, f2: 600, q: 0.8 });
+      return 0.12;
+    },
+    hurt: function () {
+      var t = ctx.currentTime;
+      tone({ wave: 'sawtooth', f: 420, f2: 110, t: t, dur: 0.28, vol: 0.3, vib: 30, vibDepth: 80 });
+      tone({ wave: 'square', f: 300, f2: 90, t: t + 0.02, dur: 0.22, vol: 0.12 });
+      noise({ t: t, dur: 0.1, vol: 0.3, ftype: 'lowpass', f: 2500, f2: 300 });
+      return 0.32;
+    },
+    block: function () {
+      var t = ctx.currentTime, p = rnd(0.96, 1.04);
+      [1250, 1870, 2690, 3510].forEach(function (f, i) {
+        tone({ wave: i % 2 ? 'triangle' : 'square', f: f * p, t: t, dur: 0.35 - i * 0.06, vol: 0.1 - i * 0.015, attack: 0.001 });
+      });
+      noise({ t: t, dur: 0.05, vol: 0.35, ftype: 'highpass', f: 3000 });
+      return 0.38;
+    },
+    jump: function () {
+      tone({ wave: 'pulse25', f: 190 * rnd(0.97, 1.03), f2: 620, t: ctx.currentTime, dur: 0.14, vol: 0.22, slide: 0.12 });
+      return 0.16;
+    },
+    land: function () {
+      var t = ctx.currentTime;
+      noise({ t: t, dur: 0.09, vol: 0.35, ftype: 'lowpass', f: 600, f2: 120 });
+      tone({ wave: 'triangle', f: 130, f2: 45, t: t, dur: 0.09, vol: 0.3 });
+      return 0.12;
+    },
+    dash: function () {
+      var t = ctx.currentTime;
+      noise({ t: t, dur: 0.22, vol: 0.38, ftype: 'bandpass', f: 2600, f2: 400, q: 1.5, attack: 0.01 });
+      tone({ wave: 'pulse12', f: 900, f2: 300, t: t, dur: 0.12, vol: 0.07 });
+      return 0.25;
+    },
+    enemyDie: function () {
+      var t = ctx.currentTime, p = rnd(0.92, 1.08);
+      tone({ wave: 'square', f: 700 * p, f2: 60, t: t, dur: 0.32, vol: 0.2 });
+      tone({ wave: 'pulse25', f: 1050 * p, f2: 90, t: t + 0.04, dur: 0.26, vol: 0.1 });
+      noise({ t: t, dur: 0.25, vol: 0.25, ftype: 'lowpass', f: 3000, f2: 200 });
+      return 0.36;
+    },
+    bossDie: function () {
+      var t = ctx.currentTime;
+      // Kette von Explosionen
+      for (var i = 0; i < 9; i++) {
+        var ti = t + i * 0.22 + rnd(0, 0.06);
+        noise({ t: ti, dur: 0.35, vol: 0.32, ftype: 'lowpass', f: rnd(2000, 4000), f2: 150 });
+        tone({ wave: 'square', f: rnd(120, 220), f2: 40, t: ti, dur: 0.2, vol: 0.12 });
+      }
+      // langer fallender Schrei
+      tone({ wave: 'sawtooth', f: 520, f2: 35, t: t, dur: 2.4, slide: 2.4, vol: 0.2, vib: 9, vibDepth: 60 });
+      tone({ wave: 'square', f: 260, f2: 25, t: t + 0.1, dur: 2.3, slide: 2.3, vol: 0.1 });
+      // finale grosse Detonation
+      var tf = t + 2.1;
+      noise({ t: tf, dur: 1.6, vol: 0.55, ftype: 'lowpass', f: 5000, f2: 60, attack: 0.005 });
+      tone({ wave: 'sine', f: 110, f2: 25, t: tf, dur: 1.4, vol: 0.5 });
+      tone({ wave: 'triangle', f: 70, f2: 20, t: tf, dur: 1.6, vol: 0.4 });
+      return 3.8;
+    },
+    playerDie: function () {
+      // fallende Moll-Phrase, dann tiefer Ton
+      notes([[67, 0, 0.2], [66, 0.2, 0.2], [65, 0.4, 0.2], [64, 0.6, 0.45], [55, 1.05, 0.25], [52, 1.3, 0.25], [48, 1.55, 0.9]],
+        { wave: 'pulse25', vol: 0.2, vib: 6, vibDepth: 15 });
+      notes([[43, 1.05, 0.25], [40, 1.3, 0.25], [36, 1.55, 0.9]], { wave: 'triangle', vol: 0.3 });
+      return 2.5;
+    },
+    coin: function () {
+      var t = ctx.currentTime;
+      tone({ wave: 'square', f: mtof(83), t: t, dur: 0.07, vol: 0.16 });
+      tone({ wave: 'square', f: mtof(88), t: t + 0.07, dur: 0.28, vol: 0.16 });
+      return 0.36;
+    },
+    heal: function () {
+      notes([[72, 0, 0.12], [76, 0.07, 0.12], [79, 0.14, 0.12], [84, 0.21, 0.35], [88, 0.3, 0.3]], { wave: 'triangle', vol: 0.28 });
+      notes([[84, 0.21, 0.1], [91, 0.33, 0.1], [96, 0.42, 0.15]], { wave: 'pulse12', vol: 0.06 });
+      return 0.65;
+    },
+    potion: function () {
+      var t = ctx.currentTime;
+      for (var i = 0; i < 6; i++) {
+        var f = rnd(300, 700) + i * 60;
+        tone({ wave: 'sine', f: f, f2: f * 1.8, t: t + i * 0.055, dur: 0.06, vol: 0.22 });
+      }
+      tone({ wave: 'triangle', f: 400, f2: 1200, t: t + 0.33, dur: 0.22, vol: 0.2 });
+      return 0.6;
+    },
+    special: function () {
+      var t = ctx.currentTime;
+      // Aufladen
+      tone({ wave: 'sawtooth', f: 90, f2: 1400, t: t, dur: 0.6, slide: 0.6, vol: 0.16, vib: 18, vibDepth: 120 });
+      tone({ wave: 'pulse25', f: 180, f2: 2800, t: t, dur: 0.6, slide: 0.6, vol: 0.07 });
+      noise({ t: t, dur: 0.6, vol: 0.12, ftype: 'bandpass', f: 400, f2: 6000, q: 4, attack: 0.5 });
+      // Entladung
+      var tb = t + 0.6;
+      noise({ t: tb, dur: 0.7, vol: 0.5, ftype: 'lowpass', f: 7000, f2: 120 });
+      tone({ wave: 'sine', f: 160, f2: 30, t: tb, dur: 0.6, vol: 0.5 });
+      tone({ wave: 'square', f: 880, f2: 110, t: tb, dur: 0.35, vol: 0.14 });
+      return 1.35;
+    },
+    fireball: function () {
+      var t = ctx.currentTime;
+      noise({ t: t, dur: 0.45, vol: 0.35, ftype: 'lowpass', f: 1800, f2: 300, q: 3, attack: 0.04 });
+      tone({ wave: 'sawtooth', f: 320, f2: 90, t: t, dur: 0.4, vol: 0.14, vib: 25, vibDepth: 50 });
+      return 0.5;
+    },
+    explode: function () {
+      var t = ctx.currentTime;
+      noise({ t: t, dur: 0.7, vol: 0.5, ftype: 'lowpass', f: 3500 * rnd(0.9, 1.1), f2: 90 });
+      tone({ wave: 'sine', f: 95, f2: 28, t: t, dur: 0.55, vol: 0.45 });
+      return 0.75;
+    },
+    waveStart: function () {
+      notes([[60, 0, 0.09], [64, 0.09, 0.09], [67, 0.18, 0.09], [72, 0.3, 0.12], [67, 0.42, 0.1], [72, 0.54, 0.5]],
+        { wave: 'pulse25', vol: 0.2, vib: 6, vibDepth: 12 });
+      notes([[48, 0, 0.27], [55, 0.3, 0.22], [48, 0.54, 0.5]], { wave: 'triangle', vol: 0.3 });
+      var t = ctx.currentTime;
+      noise({ t: t + 0.54, dur: 0.3, vol: 0.18, ftype: 'highpass', f: 5000 });
+      return 1.1;
+    },
+    waveClear: function () {
+      notes([[67, 0, 0.1], [71, 0.1, 0.1], [74, 0.2, 0.1], [79, 0.3, 0.1], [78, 0.42, 0.1], [79, 0.52, 0.6]],
+        { wave: 'square', vol: 0.15 });
+      notes([[74, 0.52, 0.6], [71, 0.52, 0.6]], { wave: 'pulse25', vol: 0.08 });
+      notes([[43, 0, 0.3], [50, 0.3, 0.2], [43, 0.52, 0.6]], { wave: 'triangle', vol: 0.3 });
+      return 1.2;
+    },
+    select: function () {
+      var t = ctx.currentTime;
+      tone({ wave: 'pulse25', f: 880, t: t, dur: 0.045, vol: 0.16 });
+      tone({ wave: 'pulse25', f: 1320, t: t + 0.045, dur: 0.07, vol: 0.16 });
+      return 0.13;
+    },
+    pause: function () {
+      notes([[81, 0, 0.06], [76, 0.07, 0.06], [81, 0.14, 0.06], [76, 0.21, 0.12]], { wave: 'pulse25', vol: 0.15 });
+      return 0.35;
+    },
+    arrow: function () {
+      var t = ctx.currentTime, p = rnd(0.92, 1.08);
+      tone({ wave: 'triangle', f: 320 * p, f2: 200 * p, t: t, dur: 0.05, vol: 0.25 }); // Sehne
+      tone({ wave: 'pulse12', f: 1900 * p, f2: 900 * p, t: t + 0.01, dur: 0.26, vol: 0.07, vib: 40, vibDepth: 45 });
+      noise({ t: t, dur: 0.2, vol: 0.2, ftype: 'bandpass', f: 4500 * p, f2: 1500, q: 4, attack: 0.01 });
+      return 0.3;
+    },
+    orb: function () {
+      var t = ctx.currentTime, p = rnd(0.9, 1.1);
+      tone({ wave: 'sine', f: 620 * p, f2: 760 * p, t: t, dur: 0.42, vol: 0.18, attack: 0.03, vib: 13, vibDepth: 300 });
+      tone({ wave: 'pulse12', f: 1240 * p, f2: 1500 * p, t: t, dur: 0.35, vol: 0.045, attack: 0.03, vib: 22, vibDepth: 200 });
+      return 0.45;
+    },
+    teleport: function () {
+      var t = ctx.currentTime;
+      for (var i = 0; i < 8; i++) {
+        tone({ wave: i % 2 ? 'sine' : 'pulse12', f: 500 * Math.pow(2, i / 3), t: t + i * 0.035, dur: 0.08, vol: i % 2 ? 0.13 : 0.06 });
+      }
+      tone({ wave: 'triangle', f: 300, f2: 1800, t: t, dur: 0.38, vol: 0.12, vib: 30, vibDepth: 120 });
+      noise({ t: t, dur: 0.35, vol: 0.1, ftype: 'highpass', f: 5000, attack: 0.1 });
+      return 0.42;
+    },
+    quake: function () {
+      var t = ctx.currentTime;
+      tone({ wave: 'sine', f: 70, f2: 25, t: t, dur: 0.9, vol: 0.6 });
+      tone({ wave: 'triangle', f: 48, f2: 30, t: t, dur: 1.0, vol: 0.35, vib: 9, vibDepth: 250 });
+      noise({ t: t, dur: 1.0, vol: 0.5, ftype: 'lowpass', f: 600, f2: 60, q: 1.5 });
+      noise({ t: t, dur: 0.12, vol: 0.3, ftype: 'lowpass', f: 2500, f2: 400 }); // Aufschlag
+      return 1.05;
+    },
+    summon: function () {
+      var t = ctx.currentTime;
+      tone({ wave: 'sawtooth', f: 80, f2: 330, t: t, dur: 0.95, vol: 0.13, attack: 0.2, vib: 6, vibDepth: 40 });
+      tone({ wave: 'square', f: 119, f2: 470, t: t, dur: 0.95, vol: 0.05, attack: 0.25 });
+      noise({ t: t, dur: 0.95, vol: 0.15, ftype: 'bandpass', f: 200, f2: 1600, q: 6, attack: 0.6 });
+      tone({ wave: 'triangle', f: 110, f2: 55, t: t + 0.85, dur: 0.4, vol: 0.3 });
+      return 1.3;
+    },
+    breath: function () {
+      var t = ctx.currentTime;
+      noise({ t: t, dur: 0.8, vol: 0.32, ftype: 'bandpass', f: 3200, f2: 1400, q: 0.7, attack: 0.1 });
+      noise({ t: t, dur: 0.8, vol: 0.1, ftype: 'highpass', f: 6500, attack: 0.2 });
+      for (var i = 0; i < 7; i++) {
+        tone({ wave: 'sine', f: rnd(2000, 4500), t: t + 0.05 + i * 0.1, dur: 0.16, vol: 0.06, attack: 0.002 });
+      }
+      return 0.85;
+    },
+    shieldHit: function () {
+      var t = ctx.currentTime, p = rnd(0.9, 1.1);
+      tone({ wave: 'triangle', f: 190 * p, f2: 90 * p, t: t, dur: 0.12, vol: 0.38, attack: 0.001 });
+      tone({ wave: 'square', f: 330 * p, f2: 210 * p, t: t, dur: 0.05, vol: 0.08, attack: 0.001 });
+      noise({ t: t, dur: 0.08, vol: 0.35, ftype: 'lowpass', f: 1000 * p, f2: 200 });
+      return 0.15;
+    },
+    bossIntro: function () {
+      var t = ctx.currentTime;
+      tone({ wave: 'sawtooth', f: 150, f2: 65, slide: 1.2, t: t, dur: 1.3, vol: 0.24, attack: 0.08, vib: 9, vibDepth: 90 });
+      noise({ t: t, dur: 1.2, vol: 0.3, ftype: 'lowpass', f: 1000, f2: 250, q: 2, attack: 0.15 });
+      [50, 53, 56, 62].forEach(function (m) { // verminderter Akkord
+        tone({ wave: 'pulse25', f: mtof(m), t: t + 0.3, dur: 1.2, vol: 0.06, attack: 0.05, vib: 5, vibDepth: 15 });
+      });
+      tone({ wave: 'sine', f: 55, t: t + 0.3, dur: 1.2, vol: 0.32, attack: 0.05 });
+      return 1.55;
+    },
+    ultiReady: function () {
+      notes([[84, 0, 0.06], [88, 0.04, 0.06], [91, 0.08, 0.06], [96, 0.12, 0.3]], { wave: 'pulse12', vol: 0.1 });
+      tone({ wave: 'triangle', f: mtof(96), t: ctx.currentTime + 0.12, dur: 0.35, vol: 0.12, vib: 14, vibDepth: 25 });
+      return 0.5;
+    },
+    step: function () {
+      var t = ctx.currentTime;
+      [[76, 0], [79, 0.08], [84, 0.16]].forEach(function (n) { // Glockenspiel: Grundton + inharmonischer Oberton
+        var f = mtof(n[0]);
+        tone({ wave: 'sine', f: f, t: t + n[1], dur: 0.45, vol: 0.18, attack: 0.002 });
+        tone({ wave: 'sine', f: f * 2.76, t: t + n[1], dur: 0.15, vol: 0.04, attack: 0.002 });
+      });
+      return 0.65;
+    },
+    split: function () {
+      var t = ctx.currentTime, p = rnd(0.92, 1.08);
+      tone({ wave: 'triangle', f: 320 * p, f2: 90, t: t, dur: 0.28, vol: 0.3, vib: 26, vibDepth: 350 });
+      tone({ wave: 'triangle', f: 240 * p, f2: 60, t: t + 0.09, dur: 0.25, vol: 0.25, vib: 22, vibDepth: 300 });
+      noise({ t: t, dur: 0.16, vol: 0.3, ftype: 'lowpass', f: 1300, f2: 200, q: 3 });
+      return 0.36;
+    },
+    menu: function () {
+      tone({ wave: 'pulse25', f: 1500, t: ctx.currentTime, dur: 0.025, vol: 0.07, attack: 0.001 });
+      return 0.04;
+    },
+    save: function () { // Gloeckchen "gespeichert"
+      var t = ctx.currentTime;
+      [[84, 0], [91, 0.09]].forEach(function (n) {
+        var f = mtof(n[0]);
+        tone({ wave: 'sine', f: f, t: t + n[1], dur: 0.5, vol: 0.17, attack: 0.002 });
+        tone({ wave: 'sine', f: f * 2.76, t: t + n[1], dur: 0.18, vol: 0.035, attack: 0.002 });
+        tone({ wave: 'triangle', f: f / 2, t: t + n[1], dur: 0.25, vol: 0.05, attack: 0.002 });
+      });
+      return 0.6;
+    },
+    back: function () { // tiefer als select, absteigend
+      var t = ctx.currentTime;
+      tone({ wave: 'pulse25', f: 660, t: t, dur: 0.045, vol: 0.15 });
+      tone({ wave: 'pulse25', f: 440, t: t + 0.045, dur: 0.07, vol: 0.15 });
+      return 0.12;
+    },
+    tick: function () { // Schieberegler-Klick
+      tone({ wave: 'square', f: 2200, t: ctx.currentTime, dur: 0.012, vol: 0.05, attack: 0.0005 });
+      return 0.02;
+    },
+    buy: function () { // Muenzklimpern + Mini-Jingle
+      var t = ctx.currentTime;
+      for (var i = 0; i < 3; i++) tone({ wave: 'square', f: rnd(2400, 3400), t: t + i * 0.05, dur: 0.07, vol: 0.07, attack: 0.001 });
+      notes([[72, 0.15, 0.07], [76, 0.22, 0.07], [79, 0.29, 0.25]], { wave: 'pulse25', vol: 0.14 });
+      return 0.55;
+    },
+    buyBig: function () { // groesserer Jingle fuer Pakete
+      var t = ctx.currentTime;
+      for (var i = 0; i < 6; i++) tone({ wave: 'square', f: rnd(2200, 3600), t: t + i * 0.04, dur: 0.07, vol: 0.06, attack: 0.001 });
+      notes([[72, 0.25, 0.07], [76, 0.32, 0.07], [79, 0.39, 0.07], [84, 0.46, 0.07], [88, 0.53, 0.07]], { wave: 'pulse25', vol: 0.14 });
+      notes([[84, 0.62, 0.6], [88, 0.62, 0.6], [91, 0.62, 0.6]], { wave: 'pulse12', vol: 0.07, vib: 6, vibDepth: 12 });
+      notes([[48, 0.25, 0.2], [55, 0.46, 0.15], [60, 0.62, 0.6]], { wave: 'triangle', vol: 0.28 });
+      noise({ t: t + 0.62, dur: 0.5, vol: 0.06, ftype: 'highpass', f: 7000, attack: 0.05 });
+      return 1.3;
+    },
+    denied: function () { // dumpfes Doppel-Buzz
+      var t = ctx.currentTime;
+      [0, 0.14].forEach(function (d) {
+        tone({ wave: 'square', f: 125, f2: 105, t: t + d, dur: 0.1, vol: 0.15 });
+        tone({ wave: 'sawtooth', f: 92, t: t + d, dur: 0.1, vol: 0.08 });
+      });
+      return 0.28;
+    },
+    equip: function () { // metallisches Klacken + Glanz
+      var t = ctx.currentTime;
+      noise({ t: t, dur: 0.04, vol: 0.3, ftype: 'highpass', f: 2500 });
+      tone({ wave: 'triangle', f: 950, f2: 700, t: t, dur: 0.07, vol: 0.2, attack: 0.001 });
+      tone({ wave: 'square', f: 1450, t: t, dur: 0.04, vol: 0.06, attack: 0.001 });
+      tone({ wave: 'sine', f: 2637, t: t + 0.07, dur: 0.25, vol: 0.06, vib: 12, vibDepth: 20 });
+      tone({ wave: 'sine', f: 3520, t: t + 0.11, dur: 0.22, vol: 0.05 });
+      return 0.38;
+    },
+    reroll: function () { // Rascheln + aufsteigender Ton
+      var t = ctx.currentTime;
+      for (var i = 0; i < 10; i++) noise({ t: t + i * 0.03, dur: 0.025, vol: 0.15, ftype: 'bandpass', f: rnd(2000, 5000), q: 2 });
+      tone({ wave: 'pulse12', f: 300, f2: 1200, t: t, dur: 0.34, slide: 0.32, vol: 0.06 });
+      tone({ wave: 'pulse25', f: 1320, t: t + 0.34, dur: 0.12, vol: 0.12 });
+      return 0.48;
+    },
+    crit: function () { // schaerfer/heller als hit
+      var p = rnd(0.9, 1.12), t = ctx.currentTime;
+      tone({ wave: 'square', f: 520 * p, f2: 110 * p, t: t, dur: 0.1, vol: 0.24 });
+      noise({ t: t, dur: 0.07, vol: 0.35, ftype: 'highpass', f: 3000 * p });
+      tone({ wave: 'triangle', f: 1900 * p, f2: 950 * p, t: t, dur: 0.13, vol: 0.12 });
+      tone({ wave: 'pulse12', f: 2500 * p, t: t + 0.02, dur: 0.06, vol: 0.06 });
+      return 0.16;
+    },
+    zap: function () { // elektrisches Knistern
+      var t = ctx.currentTime, p = rnd(0.9, 1.1);
+      tone({ wave: 'sawtooth', f: 1200 * p, f2: 300, t: t, dur: 0.26, vol: 0.09, vib: 60, vibDepth: 1200 });
+      tone({ wave: 'square', f: 80, t: t, dur: 0.22, vol: 0.06, vib: 45, vibDepth: 400 });
+      for (var i = 0; i < 6; i++) noise({ t: t + rnd(0, 0.22), dur: 0.02, vol: 0.2, ftype: 'highpass', f: 4000 });
+      return 0.3;
+    },
+    burn: function () { // kurzes, leises Fauchen (oft gespielt)
+      var p = rnd(0.85, 1.15);
+      noise({ t: ctx.currentTime, dur: 0.22, vol: 0.1, ftype: 'bandpass', f: 1300 * p, f2: 500 * p, q: 0.8, attack: 0.03 });
+      return 0.24;
+    },
+    secondWind: function () { // aufsteigender heller Chor-Akkord
+      var t = ctx.currentTime;
+      [60, 64, 67, 72, 76, 79].forEach(function (m, i) {
+        var f = mtof(m);
+        tone({ wave: 'triangle', f: f, t: t + i * 0.08, dur: 1.0, vol: 0.07, attack: 0.15, vib: 5, vibDepth: 12 });
+        tone({ wave: 'triangle', f: f * 1.006, t: t + i * 0.08, dur: 1.0, vol: 0.04, attack: 0.15 });
+      });
+      tone({ wave: 'sine', f: 400, f2: 1600, t: t, dur: 0.6, vol: 0.06 });
+      noise({ t: t + 0.2, dur: 0.9, vol: 0.06, ftype: 'highpass', f: 6000, attack: 0.3 });
+      return 1.4;
+    }
+  };
+  var GAPS = { burn: 0.12, zap: 0.06, crit: 0.05 }; // groessere Mindestabstaende fuer Dauerfeuer-Effekte
+
+  // ---------- Musik ----------
+  var NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  function noteToMidi(s) {
+    var m = /^([A-G])(#|b)?(-?\d)$/.exec(s);
+    if (!m) return null;
+    return 12 * (parseInt(m[3], 10) + 1) + NOTE[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
+  }
+  // "E5:2 . G5" -> {ev: [step] = {m, len}, len: steps}
+  function parse(str) {
+    var ev = [], step = 0;
+    str.trim().split(/\s+/).forEach(function (tok) {
+      if (tok === '.') { step++; return; }
+      // Akkorde: "C4+E4+G4:16"
+      var parts = tok.split(':'), len = parseInt(parts[1], 10) || 1;
+      var ms = parts[0].split('+').map(noteToMidi).filter(function (m) { return m != null; });
+      if (ms.length) ev[step] = { ms: ms, len: len };
+      step += len;
+    });
+    return { ev: ev, len: step };
+  }
+  function rep(s, n) { var a = []; for (var i = 0; i < n; i++) a.push(s); return a.join(' '); }
+  function pump(roots) { // 8tel Oktav-Bass
+    return roots.map(function (r) { var o = r.replace(/\d$/, function (d) { return +d + 1; }); return rep(r + ':2 ' + o + ':2', 4); }).join(' ');
+  }
+  function gallop(roots) { // 16tel Galopp-Bass
+    return roots.map(function (r) { var o = r.replace(/\d$/, function (d) { return +d + 1; }); return rep(r + ' ' + r + ' ' + o + ' ' + r, 4); }).join(' ');
+  }
+
+  function bounce(roots) { // huepfender Bass
+    return roots.map(function (r) { var o = r.replace(/\d$/, function (d) { return +d + 1; });
+      return r + ':3 ' + o + ':1 . ' + r + ':2 ' + o + ':2 . ' + r + ':3 ' + o + ':1 ' + r + ':2'; }).join(' ');
+  }
+
+  function creep(roots) { // schleichender Halbtempo-Bass
+    return roots.map(function (r) { var o = r.replace(/\d$/, function (d) { return +d + 1; });
+      return r + ':3 . ' + r + ':3 . ' + r + ':2 ' + r + ':2 ' + o + ':4'; }).join(' ');
+  }
+
+  var TRACKS = {
+    title: { // ruhig/episch, d-Moll
+      bpm: 84,
+      ch: [
+        { wave: 'pulse25', vol: 0.16, vib: 5, pat:
+          'D5:4 A4:4 F5:6 E5:2  D5:4 C5:4 A4:8  A#4:4 C5:4 D5:4 F5:4  E5:6 C#5:2 A4:8 ' +
+          'F5:4 G5:4 A5:6 G5:2  F5:4 E5:4 D5:8  A#4:4 A4:4 G4:4 A4:4  D5:12 . . . .' },
+        { wave: 'pulse12', vol: 0.05, pat: // leises Echo/Gegenstimme
+          rep('.', 8) + ' A4:8 F4:8 E4:8 F4:8 A#4:8 A4:8 E4:8 ' +
+          'C5:8 E5:8 A4:8 G4:8 D4:8 E4:8 F4:16' },
+        { wave: 'triangle', vol: 0.3, pat:
+          'D3:8 A2:8 F2:8 C3:8 A#2:8 F2:8 A2:8 E2:8 F2:8 C3:8 C3:8 G2:8 A#2:8 G2:8 D3:8 A2:8' },
+        { drums: 'k.......h.......k.......h...h.h.', vol: 0.6 }
+      ]
+    },
+    battle: { // treibend, e-Moll, 140 BPM
+      bpm: 140,
+      ch: [
+        { wave: 'pulse25', vol: 0.17, pat:
+          'E5:3 B4:1 E5:2 G5:2 F#5:2 E5:2 D5:2 E5:2  B5:4 A5:2 G5:2 F#5:4 D5:4 ' +
+          'C5:3 E5:1 G5:2 C6:2 B5:2 G5:2 E5:2 G5:2  F#5:4 A5:4 D6:4 C6:2 A5:2 ' +
+          'E5:3 B4:1 E5:2 G5:2 B5:2 G5:2 B5:2 E6:2  D6:4 B5:2 G5:2 A5:4 F#5:4 ' +
+          'G5:2 E5:2 C5:2 E5:2 G5:4 A5:4  F#5:4 D#5:4 B4:4 . . . .' },
+        { wave: 'pulse12', vol: 0.05, pat: // Arpeggio-Begleitung
+          rep('E4 G4 B4 G4', 8) + ' ' + rep('C4 E4 G4 E4', 4) + ' ' + rep('D4 F#4 A4 F#4', 4) + ' ' +
+          rep('E4 G4 B4 G4', 8) + ' ' + rep('C4 E4 G4 E4', 4) + ' ' + rep('B3 D#4 F#4 D#4', 4) },
+        { wave: 'triangle', vol: 0.34, pat: pump(['E2', 'E2', 'C2', 'D2', 'E2', 'E2', 'C2', 'B1']) },
+        { drums: 'k.h.s.h.k.k.s.hh', vol: 0.75 }
+      ]
+    },
+    boss: { // bedrohlich, a-Moll/phrygisch, schneller
+      bpm: 168,
+      ch: [
+        { wave: 'square', vol: 0.13, pat:
+          'A5:2 . A5:1 C6:2 B5:2 A5:2 G#5:2 A5:4  E5:4 F5:2 E5:2 D5:2 C5:2 B4:4 ' +
+          'A#5:2 . A#5:1 D6:2 C6:2 A#5:2 A5:2 A#5:4  F5:4 G5:2 F5:2 E5:2 D5:2 F5:4 ' +
+          'A5:1 C6:1 E6:2 D6:2 C6:2 B5:2 C6:2 A5:4  E6:4 D#6:2 E6:2 C6:4 A5:4 ' +
+          'F5:2 A5:2 C6:2 F6:2 E6:2 C6:2 A5:2 F5:2  G#5:4 B5:4 E6:4 D6:2 B5:2' },
+        { wave: 'pulse12', vol: 0.05, pat: // dissonante Liegestimme
+          'E4:16 E4:16 F4:16 F4:16 E4:16 D#4:16 C4:16 D4:8 G#4:8' },
+        { wave: 'triangle', vol: 0.34, pat: gallop(['A2', 'A2', 'A#2', 'A#2', 'A2', 'A2', 'F2', 'E2']) },
+        { drums: 'k.h.s.hkk.h.s.ss', vol: 0.8 }
+      ]
+    },
+    crypt: { // duester, c-Moll, Orgel-Pads
+      bpm: 130,
+      ch: [
+        { wave: 'pulse25', vol: 0.14, vib: 5, pat:
+          'G5:6 D#5:2 C5:4 D5:4  D#5:6 C5:2 G#4:8  F5:4 G#5:4 G5:4 F5:4  D5:8 G4:4 B4:4 ' +
+          'C6:6 G5:2 D#5:4 F5:4  G5:4 G#5:2 G5:2 D#5:8  F5:4 D5:4 A#4:4 D5:4  B4:12 . . . .' },
+        { wave: 'square', vol: 0.035, attack: 0.04, detune: 6, pat: // Orgel
+          'C4+D#4+G4:16 C4+D#4+G#4:16 C4+F4+G#4:16 B3+D4+G4:16 ' +
+          'C4+D#4+G4:16 C4+D#4+G#4:16 A#3+D4+F4:16 B3+D4+G4:16' },
+        { wave: 'triangle', vol: 0.34, pat: pump(['C2', 'G#1', 'F2', 'G1', 'C2', 'G#1', 'A#1', 'G1']) },
+        { drums: 'k...s...k.k.s..h', vol: 0.75 }
+      ]
+    },
+    inferno: { // aggressiv, e-phrygisch, verzerrter Bass
+      bpm: 150,
+      ch: [
+        { wave: 'pulse25', vol: 0.15, pat:
+          'E5:2 E5:2 F5:2 E5:2 G5:4 F5:2 E5:2  B4:4 C5:4 B4:2 A4:2 B4:4 ' +
+          'F5:2 F5:2 G5:2 F5:2 A5:4 G5:2 F5:2  E5:8 . . . . B4:2 C5:2 ' +
+          'E6:2 D6:2 C6:2 B5:2 C6:4 B5:2 A5:2  B5:4 G5:4 E5:8 ' +
+          'G5:2 A5:2 B5:2 C6:2 D6:4 C6:2 B5:2  A#5:4 A5:4 F5:4 E5:4' },
+        { wave: 'sawtooth', vol: 0.09, dist: true, pat: gallop(['E2', 'E2', 'F2', 'E2', 'E2', 'E2', 'G2', 'F2']) },
+        { wave: 'triangle', vol: 0.25, pat: pump(['E1', 'E1', 'F1', 'E1', 'E1', 'E1', 'G1', 'F1']) },
+        { drums: 'k.hks.hkk.hks.ss', vol: 0.85 }
+      ]
+    },
+    frost: { // kuehl, D-lydisch, glitzernde Arpeggios
+      bpm: 135,
+      ch: [
+        { wave: 'pulse25', vol: 0.13, vib: 5, pat:
+          'F#5:6 E5:2 A5:8  F#5:4 D5:4 B4:8  D5:6 E5:2 F#5:4 A5:4  G#5:4 A5:4 E5:8 ' +
+          'A5:4 C#6:4 D6:6 C#6:2  A5:4 F#5:4 C#5:8  B5:4 A5:4 F#5:4 D5:4  E5:12 . . . .' },
+        { wave: 'pulse12', vol: 0.055, pat:
+          [['D5', 'F#5', 'A5', 'C#6'], ['B4', 'D5', 'F#5', 'A5'], ['G4', 'B4', 'D5', 'F#5'], ['A4', 'C#5', 'E5', 'A5'],
+           ['D5', 'F#5', 'A5', 'C#6'], ['F#4', 'A4', 'C#5', 'F#5'], ['G4', 'B4', 'D5', 'F#5'], ['A4', 'D5', 'E5', 'A5']]
+            .map(function (a) { return rep([a[0], a[1], a[2], a[3], a[2], a[1], a[3], a[2]].join(' '), 2); }).join(' ') },
+        { wave: 'triangle', vol: 0.32, pat: pump(['D2', 'B1', 'G1', 'A1', 'D2', 'F#1', 'G1', 'A1']) },
+        { drums: 'k...h.h.s...h.hh', vol: 0.6 }
+      ]
+    },
+    bossSlime: { // verspielt-bedrohlich, g-Moll
+      bpm: 150,
+      ch: [
+        { wave: 'square', vol: 0.13, pat:
+          'G4:1 . G4:1 . A#4:2 D5:2 C5:1 . A#4:1 . A4:2 G4:2  F#4:2 G4:2 A4:2 F#4:2 D4:8 ' +
+          'G4:1 . G4:1 . A#4:2 D5:2 D#5:2 D5:2 C5:2 A#4:2  A4:2 C5:2 A4:2 F#4:2 G4:4 . . . . ' +
+          'D5:1 . D5:1 . D#5:2 D5:2 C5:1 . C5:1 . D5:2 A#4:2  C5:2 A#4:2 A4:2 G4:2 F#4:8 ' +
+          'G5:2 F5:2 D#5:2 D5:2 C5:2 A#4:2 A4:2 F#4:2  G4:4 D4:4 G3:4 . . . .' },
+        { wave: 'pulse12', vol: 0.05, pat: rep('. . G5:1 . . . D5:1 . . . G5:1 . . F#5:1 . .', 8) },
+        { wave: 'triangle', vol: 0.34, pat: bounce(['G2', 'G2', 'D#2', 'D2', 'G2', 'G2', 'C2', 'D2']) },
+        { drums: 'k..ks..k..k.s.h.', vol: 0.75 }
+      ]
+    },
+    bossLich: { // unheimlich, h-Moll, Chor-Pads, schleichendes Halbtempo statt Galopp
+      bpm: 160,
+      ch: [
+        { wave: 'pulse25', vol: 0.12, vib: 6, attack: 0.03, pat: // lange, klagende Toene
+          'B5:8 A#5:4 F#5:4  G5:6 F#5:2 D5:8  E5:4 G5:4 B5:4 C6:4  A#5:12 F#5:4 ' +
+          'D6:8 C#6:4 B5:4  G5:6 A5:2 B5:8  C6:4 B5:4 G5:4 E5:4  F#5:16' },
+        { wave: 'pulse12', vol: 0.05, pat: // Glocken-Ostinato mit Tritonus
+          rep('B4:2 . . F5:2 . . B4:2 . . F5:1 . E5:1 .', 8) },
+        { wave: 'triangle', vol: 0.09, attack: 0.15, detune: 14, vib: 4, pat: // Chor
+          'B3+D4+F#4:16 B3+D4+G4:16 B3+E4+G4:16 A#3+C#4+F#4:16 ' +
+          'B3+D4+F#4:16 B3+D4+G4:16 C4+E4+G4:16 A#3+C#4+F#4:16' },
+        { wave: 'triangle', vol: 0.34, pat: creep(['B1', 'G1', 'E2', 'F#1', 'B1', 'G1', 'C2', 'F#1']) },
+        { drums: 'k..h..k.s..h..h.', vol: 0.7 }
+      ]
+    },
+    bossDragon: { // Final-Boss, episch, d-Moll
+      bpm: 172,
+      ch: [
+        { wave: 'square', vol: 0.12, vib: 6, pat:
+          'D5:4 A5:4 F5:2 E5:2 D5:2 E5:2  F5:4 D5:2 F5:2 A#5:8 ' +
+          'A5:2 G5:2 E5:2 C5:2 G5:4 E5:4  C#5:4 E5:4 A5:8 ' +
+          'D6:4 A5:4 F5:2 G5:2 A5:2 C6:2  A#5:4 A5:2 G5:2 F5:4 D5:4 ' +
+          'G5:2 A#5:2 D6:2 A#5:2 G5:4 A#5:4  A5:4 C#6:4 E6:4 A5:4' },
+        { wave: 'pulse25', vol: 0.035, pat: // Blechblaeser-Stoesse
+          ['D4+F4+A4', 'D4+F4+A#4', 'C4+E4+G4', 'C#4+E4+A4', 'D4+F4+A4', 'D4+F4+A#4', 'D4+G4+A#4', 'C#4+E4+A4']
+            .map(function (ch) { return rep(ch + ':3 .', 4); }).join(' ') },
+        { wave: 'triangle', vol: 0.34, pat: pump(['D2', 'A#1', 'C2', 'A1', 'D2', 'A#1', 'G1', 'A1']) },
+        { drums: 'k.k.s..kk.k.s.ss', vol: 0.85 } // Marsch-Rhythmus statt Galopp
+      ]
+    },
+    tutorial: { // ruhig, freundlich, C-Dur
+      bpm: 100,
+      ch: [
+        { wave: 'pulse25', vol: 0.12, vib: 5, pat:
+          'E5:4 G5:4 C6:4 G5:4  A5:4 E5:4 C5:8  F5:4 A5:4 C6:4 A5:2 F5:2  G5:8 D5:4 B4:4 ' +
+          'C6:4 B5:2 A5:2 G5:4 E5:4  G5:4 E5:4 B4:8  A5:4 G5:4 F5:4 A5:4  G5:12 . . . .' },
+        { wave: 'triangle', vol: 0.1, pat:
+          [['C4', 'E4', 'G4'], ['A3', 'C4', 'E4'], ['F3', 'A3', 'C4'], ['G3', 'B3', 'D4'],
+           ['C4', 'E4', 'G4'], ['E3', 'G3', 'B3'], ['F3', 'A3', 'C4'], ['G3', 'B3', 'D4']]
+            .map(function (a) { return rep(a[0] + ':2 ' + a[1] + ':2 ' + a[2] + ':2 ' + a[1] + ':2', 2); }).join(' ') },
+        { wave: 'triangle', vol: 0.28, pat:
+          ['C3', 'A2', 'F2', 'G2', 'C3', 'E2', 'F2', 'G2'].map(function (r) { return r + ':6 ' + r + ':2 ' + r + ':8'; }).join(' ') },
+        { drums: 'k.......s.......k...h...s...h.h.', vol: 0.45 }
+      ]
+    },
+    lobby: { // Lagerfeuer/Taverne, G-Dur mit mixolydischem F, 6/8 (12 Steps/Takt), 16 Takte
+      bpm: 92,
+      ch: [
+        { wave: 'pulse25', vol: 0.15, pluck: 0.45, pat: // Laute
+          'D5:4 B4:2 G4:4 B4:2  C5:2 B4:2 A4:2 B4:4 G4:2  E5:4 D5:2 C5:4 E5:2  D5:6 A4:6 ' +
+          'B4:2 D5:2 G5:2 F#5:4 D5:2  E5:4 G5:2 B4:4 D5:2  C5:2 E5:2 G5:2 E5:4 C5:2  A4:6 D5:4 . . ' +
+          'G5:4 F#5:2 E5:4 B4:2  D5:2 E5:2 G5:2 B5:6  A5:4 G5:2 E5:4 C5:2  D5:6 B4:6 ' +
+          'C5:4 A4:2 F5:4 C5:2  E5:2 G5:2 E5:2 C5:6  D5:2 F#5:2 A5:2 G5:2 F#5:2 E5:2  D5:4 C5:2 B4:2 A4:4' },
+        { wave: 'pulse12', vol: 0.05, pluck: 0.3, pat: // gezupfte Begleitung
+          [['G3', 'B3', 'D4'], ['G3', 'B3', 'D4'], ['C4', 'E4', 'G4'], ['D4', 'F#4', 'A4'],
+           ['G3', 'B3', 'D4'], ['E3', 'G3', 'B3'], ['C4', 'E4', 'G4'], ['D4', 'F#4', 'A4'],
+           ['E3', 'G3', 'B3'], ['E3', 'G3', 'B3'], ['C4', 'E4', 'G4'], ['G3', 'B3', 'D4'],
+           ['F3', 'A3', 'C4'], ['C4', 'E4', 'G4'], ['D4', 'F#4', 'A4'], ['D4', 'F#4', 'A4']]
+            .map(function (a) { return [a[0], a[1], a[2], a[1], a[2], a[1]].map(function (n) { return n + ':2'; }).join(' '); }).join(' ') },
+        { wave: 'triangle', vol: 0.24, attack: 0.03, pat:
+          'G2:6 D2:6 G2:6 B2:6 C2:6 G2:6 D2:6 A2:6 G2:6 D2:6 E2:6 B2:6 C2:6 G2:6 D2:6 F#2:6 ' +
+          'E2:6 B2:6 E2:6 G2:6 C2:6 E2:6 G2:6 D2:6 F2:6 C2:6 C2:6 G2:6 D2:6 A2:6 D2:6 F#2:6' },
+        { drums: 'k.x.x.x.xxx.', vol: 0.5 }
+      ]
+    },
+    shop: { // Haendler/Basar, F-Dur, verspielt, Pizzicato
+      bpm: 110,
+      ch: [
+        { wave: 'pulse25', vol: 0.15, pluck: 0.18, pat:
+          'C5:2 F5:2 A5:2 F5:2 C6:2 A5:2 F5:2 . .  D5:2 F5:2 A#5:2 D6:2 C6:2 A#5:2 A5:2 G5:2 ' +
+          'E5:1 F5:1 G5:2 C6:2 G5:2 E5:2 G5:2 C5:4  A5:2 G5:2 F5:2 C5:2 F5:4 . . . . ' +
+          'D5:2 . D5:1 F5:2 A5:2 D6:4 C6:2 A5:2  A#5:2 A5:2 G5:2 F5:2 G5:2 A5:2 A#5:4 ' +
+          'C6:2 . C6:1 A#5:2 A5:2 G5:2 E5:2 G5:4  F5:2 C5:2 A4:2 C5:2 F5:4 . . . .' },
+        { wave: 'pulse12', vol: 0.045, pluck: 0.12, pat: // Nachschlag-Akkorde
+          ['F4+A4+C5', 'F4+A#4+D5', 'E4+G4+C5', 'F4+A4+C5', 'F4+A4+D5', 'F4+A#4+D5', 'E4+G4+C5', 'F4+A4+C5']
+            .map(function (ch) { return rep('. . ' + ch + ':2', 4); }).join(' ') },
+        { wave: 'sine', vol: 0.06, pluck: 0.35, pat: rep('. . . . . . A6:2 . . . . . . C7:2', 8) }, // Gloeckchen
+        { wave: 'triangle', vol: 0.3, pluck: 0.22, pat: bounce(['F2', 'A#1', 'C2', 'F2', 'D2', 'A#1', 'C2', 'F2']) },
+        { drums: 'k.x.s.x.k.kxs.x.', vol: 0.5 }
+      ]
+    }
+  };
+
+  var compiled = {};
+  function compile(name) {
+    if (compiled[name]) return compiled[name];
+    var d = TRACKS[name];
+    var chs = d.ch.map(function (c) {
+      if (c.drums) return { drums: c.drums, vol: c.vol, len: c.drums.length };
+      var p = parse(c.pat);
+      return { wave: c.wave, vol: c.vol, vib: c.vib, pluck: c.pluck || 0, attack: c.attack || 0.005, detune: c.detune || 0, dist: !!c.dist, ev: p.ev, len: p.len };
+    });
+    compiled[name] = { bpm: d.bpm, stepDur: 60 / d.bpm / 4, ch: chs };
+    return compiled[name];
+  }
+
+  function drumHit(ch, t, vol, out) {
+    if (ch === 'k') {
+      tone({ wave: 'sine', f: 150, f2: 40, slide: 0.1, t: t, dur: 0.14, vol: 0.9 * vol, dest: out });
+    } else if (ch === 's') {
+      noise({ t: t, dur: 0.12, vol: 0.45 * vol, ftype: 'highpass', f: 1200, dest: out });
+      tone({ wave: 'triangle', f: 200, f2: 120, t: t, dur: 0.07, vol: 0.3 * vol, dest: out });
+    } else if (ch === 'h') {
+      noise({ t: t, dur: 0.035, vol: 0.18 * vol, ftype: 'highpass', f: 7000, dest: out });
+    } else if (ch === 'x') { // Shaker
+      noise({ t: t, dur: 0.06, vol: 0.12 * vol, ftype: 'bandpass', f: 6500, q: 1.2, attack: 0.015, dest: out });
+    }
+  }
+
+  var distCurve = null;
+  function getDistCurve() {
+    if (distCurve) return distCurve;
+    var n = 1024, k = 18;
+    distCurve = new Float32Array(n);
+    for (var i = 0; i < n; i++) { var x = i * 2 / (n - 1) - 1; distCurve[i] = (1 + k) * x / (1 + k * Math.abs(x)); }
+    return distCurve;
+  }
+
+  function voice(c, m, t, dur, out) {
+    var a = Math.min(c.attack, dur * 0.4);
+    var sus = c.attack > 0.02 ? c.vol : c.vol * 0.65; // Pads halten, Leads klingen ab
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    if (c.pluck) { // gezupft: schneller Anschlag, exponentielles Abklingen
+      g.gain.linearRampToValueAtTime(c.vol, t + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.01, Math.min(dur * 0.98, c.pluck)));
+    } else {
+      g.gain.linearRampToValueAtTime(c.vol, t + a);
+      g.gain.linearRampToValueAtTime(sus, t + Math.max(a + 0.002, Math.min(0.1, dur * 0.5)));
+      g.gain.setValueAtTime(sus, t + dur * 0.88);
+      g.gain.linearRampToValueAtTime(0.0001, t + dur * 0.98);
+    }
+    g.connect(out);
+    var oscs = [ctx.createOscillator()];
+    if (c.detune) { var o2 = ctx.createOscillator(); o2.detune.value = c.detune; oscs.push(o2); }
+    for (var j = 0; j < oscs.length; j++) {
+      var osc = oscs[j];
+      setWave(osc, c.wave);
+      osc.frequency.setValueAtTime(mtof(m), t);
+      osc.connect(g);
+      if (c.vib && dur > 0.4) {
+        var lfo = ctx.createOscillator(), lg = ctx.createGain();
+        lfo.frequency.value = c.vib; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(12, t + dur * 0.6);
+        lfo.connect(lg); lg.connect(osc.detune); lfo.start(t); lfo.stop(t + dur);
+      }
+      osc.start(t); osc.stop(t + dur);
+    }
+  }
+
+  function scheduleStep(inst, step, t) {
+    var tr = inst.tr;
+    for (var i = 0; i < tr.ch.length; i++) {
+      var c = tr.ch[i], s = step % c.len;
+      if (c.drums) { drumHit(c.drums.charAt(s), t, c.vol, inst.out); continue; }
+      var e = c.ev[s];
+      if (!e) continue;
+      var dur = e.len * tr.stepDur;
+      for (var k = 0; k < e.ms.length; k++) voice(c, e.ms[k], t, dur, inst.chOut[i]);
+    }
+  }
+
+  var LOOKAHEAD = 0.15, TICK_MS = 25, FADE = 0.4;
+  var current = null;      // laufende Instanz
+  var wantedTrack = null;  // gewuenschter Track (auch vor unlock)
+
+  function tick(inst) {
+    if (inst.stopped) return;
+    try {
+      var now = ctx.currentTime;
+      if (inst.next < now - 0.1) inst.next = now + 0.05; // nach Tab-Pause nicht nachholen
+      while (inst.next < now + LOOKAHEAD) {
+        scheduleStep(inst, inst.step, inst.next);
+        inst.next += inst.tr.stepDur;
+        inst.step++;
+      }
+    } catch (e) { /* ignorieren */ }
+    inst.timer = setTimeout(function () { tick(inst); }, TICK_MS);
+  }
+
+  function stopInst(inst) {
+    if (!inst || inst.stopped) return;
+    inst.stopped = true;
+    clearTimeout(inst.timer);
+    try {
+      var t = ctx.currentTime, g = inst.out.gain;
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(g.value, t);
+      g.linearRampToValueAtTime(0.0001, t + FADE);
+      setTimeout(function () { try { inst.out.disconnect(); } catch (e) { } }, (FADE + LOOKAHEAD + 0.2) * 1000);
+    } catch (e) { }
+  }
+
+  function startTrack(name) {
+    stopInst(current);
+    current = null;
+    if (!name || !TRACKS[name]) return;
+    var out = ctx.createGain();
+    var t = ctx.currentTime;
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.linearRampToValueAtTime(1, t + FADE);
+    out.connect(musicBus);
+    var tr = compile(name);
+    var chOut = tr.ch.map(function (c) {
+      if (!c.dist) return out;
+      var sh = ctx.createWaveShaper(); sh.curve = getDistCurve(); sh.oversample = '2x';
+      var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200;
+      sh.connect(lp); lp.connect(out);
+      return sh;
+    });
+    current = { name: name, tr: tr, out: out, chOut: chOut, step: 0, next: t + 0.08, stopped: false, timer: null };
+    tick(current);
+  }
+
+  // ---------- Oeffentliche API ----------
+  function applyMaster() {
+    if (!ctx) return;
+    try {
+      var t = ctx.currentTime;
+      master.gain.cancelScheduledValues(t);
+      master.gain.setValueAtTime(master.gain.value, t);
+      master.gain.linearRampToValueAtTime(muted ? 0 : volume, t + 0.05);
+    } catch (e) { }
+  }
+
+  function clamp01(v) { v = Number(v); return isFinite(v) ? Math.max(0, Math.min(1, v)) : null; }
+  function rampBus(bus, val) {
+    if (!ctx || !bus) return;
+    try {
+      var t = ctx.currentTime;
+      bus.gain.cancelScheduledValues(t);
+      bus.gain.setValueAtTime(bus.gain.value, t);
+      bus.gain.linearRampToValueAtTime(val, t + 0.05);
+    } catch (e) { }
+  }
+
+  var SFX = {
+    unlock: function () {
+      try {
+        if (!AC) return;
+        var fresh = !ctx;
+        if (!init()) return;
+        if (ctx.state === 'suspended' && ctx.resume) {
+          var p = ctx.resume();
+          if (p && p.catch) p.catch(function () { });
+        }
+        if (fresh && wantedTrack && !current) startTrack(wantedTrack);
+      } catch (e) { }
+    },
+    play: function (name) {
+      try {
+        if (!ctx || muted || !FX.hasOwnProperty(name)) return;
+        if (ctx.state === 'closed') return;
+        var now = ctx.currentTime;
+        if (lastPlayed[name] != null && now - lastPlayed[name] < (GAPS[name] || MIN_GAP)) return;
+        if (activeVoices >= MAX_VOICES) return;
+        lastPlayed[name] = now;
+        var dur = FX[name]() || 0.3;
+        activeVoices++;
+        setTimeout(function () { activeVoices = Math.max(0, activeVoices - 1); }, dur * 1000);
+      } catch (e) { }
+    },
+    music: function (name) {
+      try {
+        if (name !== null && name !== undefined && !TRACKS.hasOwnProperty(name)) return;
+        name = name || null;
+        if (name === wantedTrack && (current ? current.name === name : !ctx || !name)) return;
+        wantedTrack = name;
+        if (!ctx) return; // startet bei unlock()
+        startTrack(name);
+      } catch (e) { }
+    },
+    setMuted: function (b) {
+      muted = !!b;
+      applyMaster();
+    },
+    isMuted: function () { return muted; },
+    setVolume: function (v) {
+      v = clamp01(v);
+      if (v === null) return;
+      volume = v;
+      applyMaster();
+    },
+    setMusicVolume: function (v) {
+      v = clamp01(v);
+      if (v === null) return;
+      musicVol = v;
+      rampBus(musicBus, MUSIC_BASE * v);
+    },
+    setSfxVolume: function (v) {
+      v = clamp01(v);
+      if (v === null) return;
+      sfxVol = v;
+      rampBus(sfxBus, SFX_BASE * v);
+    },
+    getMusicVolume: function () { return musicVol; },
+    getSfxVolume: function () { return sfxVol; }
+  };
+
+  // Fuer Tests (Bar-Laengen pruefen)
+  SFX._debug = { tracks: function () { var r = {}; for (var k in TRACKS) r[k] = compile(k).ch.map(function (c) { return c.len; }); return r; } };
+
+  if (typeof window !== 'undefined') window.SFX = SFX;
+})();

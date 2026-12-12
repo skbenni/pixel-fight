@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0d0e17">
+<title>Pixel Klinge</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0d0e17; overflow: hidden; touch-action: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  body { display: flex; align-items: center; justify-content: center; }
+  #game {
+    image-rendering: pixelated; image-rendering: crisp-edges;
+    background: #1a1c2c; outline: none; display: block;
+    box-shadow: 0 0 0 2px #333c57, 0 10px 40px rgba(0,0,0,.6);
+  }
+  body.touchui #game { box-shadow: none; }
+
+  /* Touch-Steuerung: nur sichtbar, wenn ein Touch-Gerät erkannt oder Touch im Menü gewählt wurde */
+  :root { --b: 58px; --m: 12px; }
+  body.dev-tablet { --b: 80px; --m: 24px; }
+  #touch { display: none; }
+  body.touchui.ingame #touch { display: block; position: fixed; inset: 0; pointer-events: none; }
+  #touch button {
+    pointer-events: auto; position: absolute; width: var(--b); height: var(--b); border-radius: 50%;
+    border: 2px solid rgba(244,244,244,.45); background: rgba(41,54,111,.42); color: #f4f4f4;
+    font: bold calc(var(--b) * .19) monospace; letter-spacing: .5px; padding: 0;
+    touch-action: none; -webkit-user-select: none; user-select: none;
+  }
+  #touch button.on { background: rgba(255,205,117,.6); }
+  #touch button.ready { border-color: #ffcd75; box-shadow: 0 0 14px #ffcd75; animation: pulse .6s infinite alternate; }
+  @keyframes pulse { to { background: rgba(255,205,117,.45); } }
+  [data-k="T_left"]   { left: calc(var(--m) + env(safe-area-inset-left)); bottom: calc(var(--m) + env(safe-area-inset-bottom)); }
+  [data-k="T_right"]  { left: calc(var(--m) * 1.8 + var(--b) + env(safe-area-inset-left)); bottom: calc(var(--m) + env(safe-area-inset-bottom)); }
+  #touch [data-k="T_attack"] { width: calc(var(--b) * 1.3); height: calc(var(--b) * 1.3);
+    right: calc(var(--m) + env(safe-area-inset-right)); bottom: calc(var(--m) + env(safe-area-inset-bottom)); }
+  [data-k="T_jump"]   { right: calc(var(--m) * 2 + var(--b) * 1.3 + env(safe-area-inset-right)); bottom: calc(var(--m) + env(safe-area-inset-bottom)); }
+  [data-k="T_block"]  { right: calc(var(--m) * 2 + var(--b) * 1.3 + env(safe-area-inset-right)); bottom: calc(var(--m) * 2 + var(--b) + env(safe-area-inset-bottom)); }
+  [data-k="T_dash"]   { right: calc(var(--m) + env(safe-area-inset-right)); bottom: calc(var(--m) * 2 + var(--b) * 1.3 + env(safe-area-inset-bottom)); }
+  [data-k="T_special"]{ right: calc(var(--m) * 3 + var(--b) * 2.3 + env(safe-area-inset-right)); bottom: calc(var(--m) + env(safe-area-inset-bottom)); }
+  #touch [data-k="T_pause"] { width: calc(var(--b) * .7); height: calc(var(--b) * .7);
+    right: calc(var(--m) + env(safe-area-inset-right)); top: calc(var(--m) + env(safe-area-inset-top)); }
+
+  #rotate { display: none; }
+  @media (orientation: portrait) {
+    body.touchui #rotate {
+      display: flex; position: fixed; inset: 0; z-index: 5; background: #1a1c2c; color: #ffcd75;
+      align-items: center; justify-content: center; flex-direction: column; gap: 18px;
+      font: bold 18px monospace; text-align: center; padding: 20px;
+    }
+    #rotate .icon { width: 54px; height: 90px; border: 4px solid #ffcd75; border-radius: 10px; animation: turn 1.6s infinite; }
+    @keyframes turn { 50%, 100% { transform: rotate(-90deg); } }
+  }
+</style>
+</head>
+<body>
+<canvas id="game" width="320" height="180" tabindex="0" aria-label="Pixel Klinge"></canvas>
+<div id="touch" aria-hidden="true">
+  <button data-k="T_left">&#9664;</button>
+  <button data-k="T_right">&#9654;</button>
+  <button data-k="T_attack"></button>
+  <button data-k="T_jump"></button>
+  <button data-k="T_block"></button>
+  <button data-k="T_dash"></button>
+  <button data-k="T_special"></button>
+  <button data-k="T_pause">II</button>
+</div>
+<div id="rotate"><div class="icon"></div><div id="rotateText"></div></div>
+<noscript style="color:#fff;font-family:monospace">Bitte JavaScript aktivieren. / Please enable JavaScript.</noscript>
+<script src="sprites.js"></script>
+<script src="sounds.js"></script>
+<script src="skins.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
