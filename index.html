@@ -8,11 +8,50 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0d0e17">
-<title>Pixel Klinge</title>
+<title>Pixel Klinge – kostenloses Pixel-Art Browserspiel</title>
+<meta name="description" content="Pixel Klinge ist ein kostenloses Browserspiel im Pixel-Art-Stil: kämpfe mit Klinge, Sprung, Block, Dash und Spezialangriff direkt im Browser – ohne Download, für PC und Handy.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="skbenni">
+<link rel="canonical" href="https://skbenni.github.io/pixel-fight/">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pixel Klinge">
+<meta property="og:title" content="Pixel Klinge – kostenloses Pixel-Art Browserspiel">
+<meta property="og:description" content="Kostenloses Pixel-Art Kampfspiel direkt im Browser. Klinge, Sprung, Block, Dash und Spezialangriff – ohne Download, für PC und Handy.">
+<meta property="og:url" content="https://skbenni.github.io/pixel-fight/">
+<meta property="og:image" content="https://skbenni.github.io/pixel-fight/social-preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="de_DE">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pixel Klinge – kostenloses Pixel-Art Browserspiel">
+<meta name="twitter:description" content="Kostenloses Pixel-Art Kampfspiel direkt im Browser. Klinge, Sprung, Block, Dash und Spezialangriff – ohne Download.">
+<meta name="twitter:image" content="https://skbenni.github.io/pixel-fight/social-preview.png">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoGame",
+  "name": "Pixel Klinge",
+  "url": "https://skbenni.github.io/pixel-fight/",
+  "description": "Pixel Klinge ist ein kostenloses Browserspiel im Pixel-Art-Stil: kämpfe mit Klinge, Sprung, Block, Dash und Spezialangriff direkt im Browser.",
+  "image": "https://skbenni.github.io/pixel-fight/social-preview.png",
+  "genre": ["Action", "Kampfspiel", "Plattformspiel"],
+  "gamePlatform": "Webbrowser",
+  "applicationCategory": "Game",
+  "operatingSystem": "Beliebig (Webbrowser)",
+  "inLanguage": "de",
+  "author": { "@type": "Person", "name": "skbenni" },
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
+}
+</script>
 <style>
   html, body { margin: 0; height: 100%; background: #0d0e17; overflow: hidden; touch-action: none;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
   body { display: flex; align-items: center; justify-content: center; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+    clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
   #game {
     image-rendering: pixelated; image-rendering: crisp-edges;
     background: #1a1c2c; outline: none; display: block;
@@ -58,7 +97,11 @@
 </style>
 </head>
 <body>
-<canvas id="game" width="320" height="180" tabindex="0" aria-label="Pixel Klinge"></canvas>
+<header class="sr-only">
+  <h1>Pixel Klinge – kostenloses Pixel-Art Browserspiel</h1>
+  <p>Pixel Klinge ist ein kostenloses Kampfspiel im Retro-Pixel-Art-Stil, das direkt im Browser läuft – ohne Download. Steuere deinen Kämpfer mit Klinge, Sprung, Block, Dash und Spezialangriff. Spiele kostenlos auf PC, Tablet und Smartphone gegen Gegner und teste deine Reaktionsfähigkeit in schnellen Kämpfen.</p>
+</header>
+<canvas id="game" width="320" height="180" tabindex="0" aria-label="Pixel Klinge – Browserspiel"></canvas>
 <div id="touch" aria-hidden="true">
   <button data-k="T_left">&#9664;</button>
   <button data-k="T_right">&#9654;</button>
