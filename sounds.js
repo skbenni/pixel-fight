@@ -446,6 +446,70 @@
       tone({ wave: 'sine', f: 400, f2: 1600, t: t, dur: 0.6, vol: 0.06 });
       noise({ t: t + 0.2, dur: 0.9, vol: 0.06, ftype: 'highpass', f: 6000, attack: 0.3 });
       return 1.4;
+    },
+    burrow: function () { // digging, trickling sand
+      var t = ctx.currentTime;
+      noise({ t: t, dur: 0.6, vol: 0.25, ftype: 'lowpass', f: 900 * rnd(0.9, 1.1), f2: 300, attack: 0.1 });
+      for (var i = 0; i < 14; i++) noise({ t: t + rnd(0, 0.6), dur: 0.015, vol: 0.08, ftype: 'bandpass', f: rnd(3000, 6000), q: 3 });
+      return 0.65;
+    },
+    emerge: function () { // breaking out of the ground, heavy
+      var t = ctx.currentTime;
+      tone({ wave: 'sine', f: 40, f2: 95, t: t, dur: 0.35, slide: 0.3, vol: 0.5, attack: 0.05 });
+      noise({ t: t + 0.25, dur: 0.8, vol: 0.5, ftype: 'lowpass', f: 3200, f2: 150 });
+      tone({ wave: 'triangle', f: 130, f2: 40, t: t + 0.3, dur: 0.5, vol: 0.4 });
+      for (var i = 0; i < 10; i++) noise({ t: t + 0.3 + rnd(0, 0.5), dur: 0.02, vol: 0.1, ftype: 'bandpass', f: rnd(2000, 5000), q: 2 });
+      return 1.1;
+    },
+    croak: function () { // ribbit
+      var t = ctx.currentTime, p = rnd(0.88, 1.12);
+      tone({ wave: 'pulse12', f: 190 * p, f2: 125 * p, t: t, dur: 0.22, vol: 0.18, vib: 32, vibDepth: 350 });
+      tone({ wave: 'pulse12', f: 230 * p, f2: 150 * p, t: t + 0.27, dur: 0.14, vol: 0.15, vib: 38, vibDepth: 350 });
+      return 0.45;
+    },
+    tongue: function () { // fast snap and retract
+      var t = ctx.currentTime;
+      tone({ wave: 'sine', f: 2100, f2: 300, t: t, dur: 0.06, vol: 0.25, attack: 0.001 });
+      noise({ t: t, dur: 0.03, vol: 0.2, ftype: 'highpass', f: 3000 });
+      tone({ wave: 'triangle', f: 300, f2: 950, t: t + 0.08, dur: 0.05, vol: 0.18, attack: 0.001 });
+      return 0.15;
+    },
+    spore: function () { // dull puff
+      var t = ctx.currentTime, p = rnd(0.85, 1.15);
+      noise({ t: t, dur: 0.3, vol: 0.35, ftype: 'lowpass', f: 550 * p, f2: 150, attack: 0.02 });
+      tone({ wave: 'sine', f: 120 * p, f2: 60, t: t, dur: 0.15, vol: 0.2 });
+      return 0.32;
+    },
+    thunder: function () { // lightning strike: crack, then short rumble
+      var t = ctx.currentTime;
+      noise({ t: t, dur: 0.09, vol: 0.5, ftype: 'lowpass', f: 9000, attack: 0.001 });
+      noise({ t: t + 0.03, dur: 0.12, vol: 0.3, ftype: 'highpass', f: 2500 });
+      noise({ t: t + 0.05, dur: 0.7, vol: 0.45, ftype: 'lowpass', f: 1500, f2: 90 });
+      tone({ wave: 'sine', f: 75, f2: 30, t: t + 0.03, dur: 0.55, vol: 0.35 });
+      return 0.78;
+    },
+    feather: function () { // flapping / hiss
+      var t = ctx.currentTime;
+      for (var i = 0; i < 7; i++) noise({ t: t + i * 0.045, dur: 0.03, vol: 0.15, ftype: 'bandpass', f: rnd(1400, 2600), q: 1.5 });
+      noise({ t: t, dur: 0.35, vol: 0.08, ftype: 'highpass', f: 4500, attack: 0.05 });
+      return 0.38;
+    },
+    clang: function () { // sword glancing off a shield: lower, longer, beating ring (unlike block)
+      var t = ctx.currentTime, p = rnd(0.95, 1.05);
+      noise({ t: t, dur: 0.03, vol: 0.3, ftype: 'bandpass', f: 2000 * p, q: 2 });
+      [[523, 0.12, 0.7], [528, 0.08, 0.7], [1093, 0.06, 0.5], [1580, 0.05, 0.4], [2460, 0.03, 0.25]].forEach(function (h) {
+        tone({ wave: 'triangle', f: h[0] * p, t: t, dur: h[2], vol: h[1], attack: 0.001 });
+      });
+      tone({ wave: 'sawtooth', f: 3000 * p, f2: 1500 * p, t: t, dur: 0.08, vol: 0.04 }); // scrape
+      return 0.72;
+    },
+    poise: function () { // enemy gains armor: deep metallic ping with a menacing glint
+      var t = ctx.currentTime;
+      tone({ wave: 'triangle', f: 220, t: t, dur: 0.6, vol: 0.25, attack: 0.002 });
+      tone({ wave: 'sine', f: 528, t: t, dur: 0.4, vol: 0.08, attack: 0.002 });
+      tone({ wave: 'square', f: 110, t: t, dur: 0.3, vol: 0.05, vib: 7, vibDepth: 30 });
+      tone({ wave: 'pulse12', f: 440, f2: 880, t: t + 0.05, dur: 0.2, vol: 0.04 });
+      return 0.62;
     }
   };
   var GAPS = { burn: 0.12, zap: 0.06, crit: 0.05 }; // larger minimum gaps for rapid-fire effects
@@ -481,6 +545,23 @@
   function bounce(roots) { // bouncy bass
     return roots.map(function (r) { var o = r.replace(/\d$/, function (d) { return +d + 1; });
       return r + ':3 ' + o + ':1 . ' + r + ':2 ' + o + ':2 . ' + r + ':3 ' + o + ':1 ' + r + ':2'; }).join(' ');
+  }
+
+  function oct(r) { return r.replace(/\d$/, function (d) { return +d + 1; }); }
+  function darbuka(roots) { // dusty desert groove bass
+    return roots.map(function (r) { return r + ':3 ' + r + ':1 . ' + oct(r) + ':2 ' + r + ':2 ' + r + ':3 ' + oct(r) + ':2 ' + r + ':2'; }).join(' ');
+  }
+  function frog(roots) { // lazy swampy bass
+    return roots.map(function (r) { return r + ':3 . ' + oct(r) + ':2 . ' + r + ':2 ' + r + ':2 . ' + oct(r) + ':2 ' + r + ':2'; }).join(' ');
+  }
+  function heavy(roots) { // slow crushing bass
+    return roots.map(function (r) { return r + ':4 . . . . ' + r + ':2 ' + r + ':2 ' + r + ':4'; }).join(' ');
+  }
+  function drive(roots) { // fast pushing 16th bass
+    return roots.map(function (r) { return rep(r + ':1 ' + r + ':1 ' + oct(r) + ':2', 4); }).join(' ');
+  }
+  function arp4(chords) { // 16th arpeggio over triads, one bar each
+    return chords.map(function (a) { return rep(a[0] + ' ' + a[1] + ' ' + a[2] + ' ' + a[1], 4); }).join(' ');
   }
 
   function creep(roots) { // creeping half-time bass
@@ -665,6 +746,86 @@
         { wave: 'triangle', vol: 0.3, pluck: 0.22, pat: bounce(['F2', 'A#1', 'C2', 'F2', 'D2', 'A#1', 'C2', 'F2']) },
         { drums: 'k.x.s.x.k.kxs.x.', vol: 0.5 }
       ]
+    },
+    desert: { // E phrygian dominant, driving but dusty
+      bpm: 126,
+      ch: [
+        { wave: 'pulse25', vol: 0.14, vib: 6, pat:
+          'E5:2 F5:1 G#5:1 A5:2 G#5:2 F5:2 E5:2 . F5:1 E5:2  B5:4 A5:2 G#5:2 F5:2 G#5:2 E5:4 ' +
+          'F5:2 G#5:2 A5:2 C6:2 B5:2 A5:2 G#5:4  A5:1 G#5:1 F5:2 E5:4 . . . . D5:2 F5:2 ' +
+          'C6:4 B5:2 A5:2 B5:2 C6:2 E6:4  D6:2 C6:2 B5:2 A5:2 B5:4 G5:4 ' +
+          'A5:2 G#5:2 F5:2 E5:2 F5:2 A5:2 C6:4  B5:2 A5:2 G#5:2 F5:2 E5:8' },
+        { wave: 'pulse12', vol: 0.03, attack: 0.1, detune: 10, pat: rep('E4+B4:16', 8) }, // drone
+        { wave: 'triangle', vol: 0.32, pat: darbuka(['E2', 'E2', 'F2', 'E2', 'A1', 'G1', 'F1', 'E2']) },
+        { drums: 'k..t..k.s..t.t.x', vol: 0.65 }
+      ]
+    },
+    swamp: { // D minor blues, muggy, dragging groove, frog bass
+      bpm: 96,
+      ch: [
+        { wave: 'pulse25', vol: 0.12, vib: 4, pat:
+          'A4:3 C5:1 D5:4 . . F5:2 D5:4  C5:2 A4:2 G4:2 G#4:2 A4:8 ' +
+          'G4:3 A#4:1 D5:4 . . F5:2 G5:4  F5:2 D5:2 C5:2 A4:2 D5:8 ' +
+          'E5:3 C#5:1 A4:4 . . G4:2 A4:4  A#4:2 A4:2 G4:2 F4:2 G4:8 ' +
+          'D5:3 F5:1 G#5:4 A5:4 F5:4  E5:4 C#5:4 A4:8' },
+        { wave: 'triangle', vol: 0.045, attack: 0.2, detune: 18, vib: 3, pat: // humid pad
+          'D4+F4+A4:16 D4+F4+A4:16 G3+A#3+D4:16 D4+F4+A4:16 C#4+E4+A4:16 B3+D4+G4:16 D4+F4+A4:16 C#4+E4+A4:16' },
+        { wave: 'triangle', vol: 0.34, pluck: 0.3, bend: 1.5, pat: frog(['D2', 'D2', 'G2', 'D2', 'A1', 'G1', 'D2', 'A1']) },
+        { drums: 'k..h..s.k.kh..s.', vol: 0.6 }
+      ]
+    },
+    storm: { // storm fortress, F# minor, heroic-dark, fast, thunder
+      bpm: 158,
+      ch: [
+        { wave: 'square', vol: 0.12, pat:
+          'F#5:2 C#6:2 A5:2 F#5:2 G#5:2 A5:2 B5:2 C#6:2  D6:4 C#6:2 B5:2 A5:4 F#5:4 ' +
+          'E5:2 B5:2 G#5:2 E5:2 F#5:2 G#5:2 A5:2 B5:2  C#6:6 B5:2 G#5:8 ' +
+          'F#6:4 E6:2 C#6:2 A5:4 C#6:4  D6:2 E6:2 F#6:2 E6:2 D6:4 A5:4 ' +
+          'B5:2 D6:2 F#6:2 D6:2 C#6:4 B5:4  G#5:4 C#6:4 F6:4 G#6:4' },
+        { wave: 'pulse12', vol: 0.045, pat: arp4([['F#4', 'A4', 'C#5'], ['D4', 'F#4', 'A4'], ['E4', 'G#4', 'B4'], ['C#4', 'F4', 'G#4'],
+          ['F#4', 'A4', 'C#5'], ['D4', 'F#4', 'A4'], ['B3', 'D4', 'F#4'], ['C#4', 'F4', 'G#4']]) },
+        { wave: 'triangle', vol: 0.34, pat: pump(['F#2', 'D2', 'E2', 'C#2', 'F#2', 'D2', 'B1', 'C#2']) },
+        { drums: 'c.h.s.hkk.hks.hk' + rep('k.h.s.hkk.hks.hk', 3).replace(/ /g, '') + 'r.h.s.hkk.hks.hk' + rep('k.h.s.hkk.hks.hk', 3).replace(/ /g, ''), vol: 0.75 }
+      ]
+    },
+    bossWorm: { // sand worm: crushing, deep war drums, E phrygian dominant
+      bpm: 110,
+      ch: [
+        { wave: 'pulse25', vol: 0.12, attack: 0.03, vib: 5, pat: // horn
+          'E4:8 F4:4 E4:4  G#4:8 A4:4 G#4:4  A4:8 G#4:4 F4:4  E4:16 ' +
+          'B4:8 C5:4 B4:4  A4:8 G#4:4 F4:4  G#4:4 A4:4 B4:4 D5:4  C5:4 B4:4 G#4:4 F4:4' },
+        { wave: 'sawtooth', vol: 0.08, dist: true, pat: heavy(['E2', 'E2', 'F2', 'E2', 'E2', 'F2', 'G2', 'F2']) },
+        { wave: 'triangle', vol: 0.3, pat: heavy(['E1', 'E1', 'F1', 'E1', 'E1', 'F1', 'G1', 'F1']) },
+        { drums: 'K..tK...K.tKs.tt', vol: 0.9 }
+      ]
+    },
+    bossToad: { // toad king: grotesque waltz (3/4, 12 steps per bar), A minor, menacing
+      bpm: 138,
+      ch: [
+        { wave: 'square', vol: 0.12, pat:
+          'E5:2 D#5:1 E5:1 C5:2 A4:2 B4:2 C5:2  D#5:4 E5:2 A4:6  F5:2 E5:1 F5:1 D5:2 A4:2 G#4:2 A4:2  B4:4 G#4:2 E4:6 ' +
+          'A5:2 G#5:1 A5:1 E5:2 C5:2 D#5:2 E5:2  F5:2 A5:2 C6:2 B5:2 A5:2 F5:2  G#5:2 F5:2 E5:2 D5:2 C5:2 B4:2  G#4:4 B4:4 E5:4' },
+        { wave: 'pulse12', vol: 0.05, pluck: 0.15, pat: // "pah pah"
+          ['A3+C4+E4', 'A3+C4+E4', 'A3+D4+F4', 'G#3+B3+E4', 'A3+C4+E4', 'A3+C4+F4', 'G#3+B3+E4', 'G#3+B3+E4']
+            .map(function (ch) { return '. . . . ' + ch + ':2 . . ' + ch + ':2 . .'; }).join(' ') },
+        { wave: 'triangle', vol: 0.36, pluck: 0.35, bend: 1.6, pat: // "oom" with a croak
+          ['A2', 'A2', 'D2', 'E2', 'A2', 'F2', 'E2', 'E2'].map(function (r) { return r + ':4 ' + rep('.', 8); }).join(' ') },
+        { drums: 'k..hs..hs.hh', vol: 0.7 }
+      ]
+    },
+    bossStorm: { // storm knight: epic finale, G minor, double-kick drive
+      bpm: 184,
+      ch: [
+        { wave: 'pulse25', vol: 0.14, vib: 6, pat:
+          'G5:2 A#5:2 D6:4 C6:2 A#5:2 A5:2 A#5:2  G5:4 D#5:4 A#4:4 D#5:4 ' +
+          'F5:2 A5:2 C6:4 A#5:2 A5:2 G5:2 A5:2  F#5:8 A5:4 D6:4 ' +
+          'G6:4 F6:2 D#6:2 D6:4 A#5:4  D#6:2 D6:2 C6:2 A#5:2 C6:4 G5:4 ' +
+          'C6:2 D#6:2 G6:4 F6:2 D#6:2 D6:2 C6:2  D6:4 C6:2 A5:2 F#5:4 D5:4' },
+        { wave: 'pulse12', vol: 0.03, attack: 0.05, detune: 8, pat:
+          'G4+A#4+D5:16 G4+A#4+D#5:16 F4+A4+C5:16 F#4+A4+D5:16 G4+A#4+D5:16 G4+A#4+D#5:16 G4+C5+D#5:16 F#4+A4+D5:16' },
+        { wave: 'triangle', vol: 0.34, pat: drive(['G1', 'D#2', 'F2', 'D2', 'G1', 'D#2', 'C2', 'D2']) },
+        { drums: 'ckhkskhkkkhksksk' + rep('kkhkskhkkkhksksk', 3).replace(/ /g, '') + 'rkhkskhkkkhksksk' + rep('kkhkskhkkkhksksk', 3).replace(/ /g, ''), vol: 0.8 }
+      ]
     }
   };
 
@@ -675,7 +836,7 @@
     var chs = d.ch.map(function (c) {
       if (c.drums) return { drums: c.drums, vol: c.vol, len: c.drums.length };
       var p = parse(c.pat);
-      return { wave: c.wave, vol: c.vol, vib: c.vib, pluck: c.pluck || 0, attack: c.attack || 0.005, detune: c.detune || 0, dist: !!c.dist, ev: p.ev, len: p.len };
+      return { wave: c.wave, vol: c.vol, vib: c.vib, pluck: c.pluck || 0, bend: c.bend || 0, attack: c.attack || 0.005, detune: c.detune || 0, dist: !!c.dist, ev: p.ev, len: p.len };
     });
     compiled[name] = { bpm: d.bpm, stepDur: 60 / d.bpm / 4, ch: chs };
     return compiled[name];
@@ -691,6 +852,15 @@
       noise({ t: t, dur: 0.035, vol: 0.18 * vol, ftype: 'highpass', f: 7000, dest: out });
     } else if (ch === 'x') { // Shaker
       noise({ t: t, dur: 0.06, vol: 0.12 * vol, ftype: 'bandpass', f: 6500, q: 1.2, attack: 0.015, dest: out });
+    } else if (ch === 't') { // tom
+      tone({ wave: 'sine', f: 160, f2: 90, slide: 0.12, t: t, dur: 0.16, vol: 0.6 * vol, dest: out });
+    } else if (ch === 'K') { // big low war drum
+      tone({ wave: 'sine', f: 95, f2: 38, slide: 0.25, t: t, dur: 0.35, vol: 1.0 * vol, dest: out });
+      noise({ t: t, dur: 0.12, vol: 0.25 * vol, ftype: 'lowpass', f: 700, f2: 150, dest: out });
+    } else if (ch === 'c') { // crash
+      noise({ t: t, dur: 0.6, vol: 0.22 * vol, ftype: 'highpass', f: 4000, dest: out });
+    } else if (ch === 'r') { // thunder rumble
+      noise({ t: t, dur: 1.4, vol: 0.35 * vol, ftype: 'lowpass', f: 400, f2: 60, attack: 0.08, dest: out });
     }
   }
 
@@ -723,7 +893,12 @@
     for (var j = 0; j < oscs.length; j++) {
       var osc = oscs[j];
       setWave(osc, c.wave);
-      osc.frequency.setValueAtTime(mtof(m), t);
+      if (c.bend) { // "boing": start sharp, drop to pitch (frog bass)
+        osc.frequency.setValueAtTime(mtof(m) * c.bend, t);
+        osc.frequency.exponentialRampToValueAtTime(mtof(m), t + Math.min(0.07, dur * 0.5));
+      } else {
+        osc.frequency.setValueAtTime(mtof(m), t);
+      }
       osc.connect(g);
       if (c.vib && dur > 0.4) {
         var lfo = ctx.createOscillator(), lg = ctx.createGain();

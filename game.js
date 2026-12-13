@@ -171,14 +171,15 @@
       noMoney: 'ZU WENIG MÜNZEN', bought: 'GEKAUFT!', noSave: 'SPEICHERN AUS - KÄUFE GEHEN VERLOREN',
       shopHint: 'PFEILE WÄHLEN  ENTER KAUFEN  Q/E REITER  ESC ZURÜCK', shopHintT: 'TIPPE AUF EINEN SKIN',
       reroll: 'NEU WÜRFELN', coins: 'MÜNZEN',
-      tn: { knight: 'RITTER', slime: 'SCHLEIM', bat: 'FLEDERMAUS', skeleton: 'SKELETT', orc: 'ORK', spider: 'SPINNE', ghost: 'GEIST', archer: 'BOGENSCHÜTZE', mage: 'MAGIER', golem: 'GOLEM' },
+      tn: { knight: 'RITTER', slime: 'SCHLEIM', bat: 'FLEDERMAUS', skeleton: 'SKELETT', orc: 'ORK', spider: 'SPINNE', ghost: 'GEIST', archer: 'BOGENSCHÜTZE', mage: 'MAGIER', golem: 'GOLEM', scorpion: 'SKORPION', mummy: 'MUMIE', toad: 'KRÖTE', shroom: 'GIFTPILZ', harpy: 'HARPYIE', duelist: 'DUELLANT' },
       tapSound: 'TIPPEN FÜR TON', clickSound: 'KLICK ODER TASTE FÜR TON',
       saved: 'GESPEICHERT', saveOn: 'SPEICHERN: AN', saveOff: 'SPEICHERN: AUS', record: 'REKORD',
       overwrite: 'DEIN SPIELSTAND (WELLE {0}) WIRD ÜBERSCHRIEBEN. NEUES SPIEL STARTEN?',
       delAsk: 'FORTSCHRITT, REKORD UND TUTORIAL-STATUS WIRKLICH LÖSCHEN?',
       saveOffAsk: 'SPEICHERN AUSSCHALTEN? ALLE GESPEICHERTEN DATEN WERDEN GELÖSCHT.', deleted: 'GELÖSCHT', sure: 'BIST DU SICHER?',
       t_hit: 'SCHLAG', t_block: 'BLOCK', t_dash: 'DASH', t_ulti: 'ULTI', t_jump: 'SPRUNG',
-      themes: ['DER DUNKELWALD', 'DIE GRUFT', 'DAS INFERNO', 'DIE FROSTGIPFEL'],
+      themes: ['DER DUNKELWALD', 'DIE GRUFT', 'DAS INFERNO', 'DIE FROSTGIPFEL', 'DIE GLUTWÜSTE', 'DER GIFTSUMPF', 'DIE STURMFESTUNG'],
+      mod_swarm: 'SCHWARM!', mod_elite: 'ELITE-WELLE!', mod_ambush: 'HINTERHALT!',
       ctlK: { move: 'A UND D', jump: 'DER LEERTASTE', attack: 'DER LINKEN MAUSTASTE', block: 'DIE RECHTE MAUSTASTE', dash: 'E', ulti: 'Q' },
       ctlT: { move: 'DEN PFEIL-KNÖPFEN', jump: 'DEM SPRUNG-KNOPF', attack: 'DEM SCHLAG-KNOPF', block: 'DEN BLOCK-KNOPF', dash: 'DEM DASH-KNOPF', ulti: 'DEM ULTI-KNOPF' },
     },
@@ -219,14 +220,15 @@
       noMoney: 'NOT ENOUGH COINS', bought: 'PURCHASED!', noSave: 'SAVING OFF - PURCHASES WILL BE LOST',
       shopHint: 'ARROWS SELECT  ENTER BUY  Q/E TABS  ESC BACK', shopHintT: 'TAP A SKIN',
       reroll: 'REROLL', coins: 'COINS',
-      tn: { knight: 'KNIGHT', slime: 'SLIME', bat: 'BAT', skeleton: 'SKELETON', orc: 'ORC', spider: 'SPIDER', ghost: 'GHOST', archer: 'ARCHER', mage: 'MAGE', golem: 'GOLEM' },
+      tn: { knight: 'KNIGHT', slime: 'SLIME', bat: 'BAT', skeleton: 'SKELETON', orc: 'ORC', spider: 'SPIDER', ghost: 'GHOST', archer: 'ARCHER', mage: 'MAGE', golem: 'GOLEM', scorpion: 'SCORPION', mummy: 'MUMMY', toad: 'TOAD', shroom: 'SHROOM', harpy: 'HARPY', duelist: 'DUELIST' },
       tapSound: 'TAP FOR SOUND', clickSound: 'CLICK OR PRESS A KEY FOR SOUND',
       saved: 'SAVED', saveOn: 'SAVING: ON', saveOff: 'SAVING: OFF', record: 'RECORD',
       overwrite: 'YOUR SAVE (WAVE {0}) WILL BE OVERWRITTEN. START A NEW GAME?',
       delAsk: 'REALLY DELETE PROGRESS, HIGH SCORE AND TUTORIAL STATUS?',
       saveOffAsk: 'TURN OFF SAVING? ALL SAVED DATA WILL BE DELETED.', deleted: 'DELETED', sure: 'ARE YOU SURE?',
       t_hit: 'HIT', t_block: 'BLOCK', t_dash: 'DASH', t_ulti: 'ULTI', t_jump: 'JUMP',
-      themes: ['THE DARK FOREST', 'THE CRYPT', 'THE INFERNO', 'THE FROST PEAKS'],
+      themes: ['THE DARK FOREST', 'THE CRYPT', 'THE INFERNO', 'THE FROST PEAKS', 'THE SCORCHED DESERT', 'THE TOXIC BOG', 'THE STORM KEEP'],
+      mod_swarm: 'SWARM!', mod_elite: 'ELITE WAVE!', mod_ambush: 'AMBUSH!',
       ctlK: { move: 'A AND D', jump: 'SPACE', attack: 'THE LEFT MOUSE BUTTON', block: 'THE RIGHT MOUSE BUTTON', dash: 'E', ulti: 'Q' },
       ctlT: { move: 'THE ARROW BUTTONS', jump: 'THE JUMP BUTTON', attack: 'THE HIT BUTTON', block: 'THE BLOCK BUTTON', dash: 'THE DASH BUTTON', ulti: 'THE ULTI BUTTON' },
     },
@@ -490,15 +492,24 @@
     bat: { ai: 'fly', hp: 14, spd: 50, dmg: 6, range: 16, bw: 10, bh: 9, windup: 0.35, strike: 0.4, recover: 0.5, cd: 1.3, score: 15, kb: 1.4, fly: true, color: '#b55088' },
     ghost: { ai: 'fly', hp: 26, spd: 36, dmg: 10, range: 16, bw: 10, bh: 12, windup: 0.5, strike: 0.5, recover: 0.6, cd: 1.6, score: 30, kb: 0.8, fly: true, ghost: true, color: '#73eff7' },
     skeleton: { ai: 'melee', hp: 38, spd: 36, dmg: 12, range: 20, bw: 10, bh: 20, windup: 0.42, strike: 0.12, recover: 0.45, cd: 0.9, score: 25, kb: 1, color: '#c2c3c7' },
-    orc: { ai: 'melee', hp: 75, spd: 26, dmg: 20, range: 22, bw: 14, bh: 22, windup: 0.62, strike: 0.15, recover: 0.6, cd: 1.3, score: 40, kb: 0.5, color: '#257179' },
-    golem: { ai: 'melee', hp: 120, spd: 18, dmg: 22, range: 24, bw: 20, bh: 28, windup: 0.8, strike: 0.15, recover: 0.8, cd: 1.8, score: 70, kb: 0.25, shield: true, slam: true, color: '#566c86' },
+    orc: { ai: 'melee', hp: 75, spd: 26, dmg: 20, range: 22, bw: 14, bh: 22, windup: 0.62, strike: 0.15, recover: 0.6, cd: 1.3, score: 40, kb: 0.5, poise: 3, color: '#257179' },
+    golem: { ai: 'melee', poise: 3, hp: 120, spd: 18, dmg: 22, range: 24, bw: 20, bh: 28, windup: 0.8, strike: 0.15, recover: 0.8, cd: 1.8, score: 70, kb: 0.25, shield: true, slam: true, color: '#566c86' },
     archer: { ai: 'ranged', hp: 24, spd: 34, dmg: 9, range: 0, bw: 10, bh: 18, windup: 0.6, strike: 0.12, recover: 0.5, cd: 1.6, score: 30, kb: 1.1, band: [60, 120], color: '#a7f070' },
     mage: { ai: 'ranged', hp: 30, spd: 28, dmg: 12, range: 0, bw: 10, bh: 20, windup: 0.7, strike: 0.12, recover: 0.6, cd: 2.2, score: 45, kb: 1, band: [70, 130], teleport: true, color: '#b55088' },
+    scorpion: { ai: 'burrow', hp: 30, spd: 40, dmg: 11, range: 18, bw: 14, bh: 10, windup: 0.35, strike: 0.25, recover: 0.5, cd: 1.1, score: 30, kb: 1, poise: 3, color: '#ffcd75' },
+    mummy: { ai: 'melee', hp: 70, spd: 20, dmg: 16, range: 34, bw: 12, bh: 22, windup: 0.7, strike: 0.2, recover: 0.7, cd: 1.5, score: 45, kb: 0.4, poise: 3, color: '#c2c3c7' },
+    toad: { ai: 'ram', hp: 34, spd: 30, dmg: 12, range: 60, bw: 14, bh: 12, windup: 0.45, strike: 0.7, recover: 0.6, cd: 1.4, score: 30, kb: 0.9, lunge: [170, -230], poise: 3, color: '#38b764' },
+    shroom: { ai: 'lobber', hp: 40, spd: 22, dmg: 11, range: 0, bw: 10, bh: 20, windup: 0.8, strike: 0.2, recover: 0.6, cd: 2.4, score: 40, kb: 0.3, color: '#b55088' },
+    harpy: { ai: 'fly', hp: 28, spd: 60, dmg: 10, range: 16, bw: 12, bh: 14, windup: 0.4, strike: 0.45, recover: 0.5, cd: 1.4, score: 35, kb: 1.2, fly: true, feathers: true, color: '#ef7d57' },
+    duelist: { ai: 'melee', hp: 80, spd: 34, dmg: 18, range: 22, bw: 12, bh: 22, windup: 0.4, strike: 0.14, recover: 0.45, cd: 1.0, score: 60, kb: 0.5, parry: 0.6, color: '#3b5dc9' },
     dummy: { ai: 'dummy', hp: 999, spd: 0, dmg: 4, range: 26, bw: 12, bh: 22, windup: 0.7, strike: 0.15, recover: 0.6, cd: 1.3, score: 0, kb: 0, color: '#ef7d57' },
     slimeking: { ai: 'slimeking', boss: true, hp: 380, spd: 42, dmg: 22, range: 30, bw: 30, bh: 24, windup: 0.55, strike: 2.5, recover: 0.7, cd: 2.2, score: 600, kb: 0.1, color: '#38b764', music: 'bossSlime', name: ['SCHLEIMKÖNIG', 'SLIME KING'], title: ['HERRSCHER DES MORASTS', 'RULER OF THE MIRE'] },
     lich: { ai: 'lich', boss: true, hp: 420, spd: 34, dmg: 18, range: 24, bw: 16, bh: 28, windup: 0.45, strike: 0.15, recover: 0.6, cd: 1.9, score: 800, kb: 0.1, fly: true, color: '#a7f070', music: 'bossLich', name: ['KNOCHENLICH', 'BONE LICH'], title: ['MEISTER DER GRUFT', 'MASTER OF THE CRYPT'] },
-    boss: { ai: 'demon', boss: true, hp: 520, spd: 32, dmg: 24, range: 26, bw: 22, bh: 30, windup: 0.55, strike: 0.15, recover: 0.6, cd: 1.0, score: 1000, kb: 0.15, color: '#b13e53', music: 'boss', name: ['DÄMONENFÜRST', 'DEMON LORD'], title: ['HERR DES INFERNOS', 'LORD OF THE INFERNO'] },
-    dragon: { ai: 'dragon', boss: true, hp: 680, spd: 70, dmg: 26, range: 0, bw: 34, bh: 24, windup: 0.5, strike: 0.9, recover: 1.2, cd: 2.0, score: 1500, kb: 0.1, fly: true, color: '#73eff7', music: 'bossDragon', name: ['FROSTDRACHE', 'FROST WYRM'], title: ['DER LETZTE STURM', 'THE FINAL STORM'] },
+    boss: { ai: 'demon', boss: true, hp: 600, spd: 32, dmg: 24, range: 26, bw: 22, bh: 30, windup: 0.55, strike: 0.15, recover: 0.6, cd: 1.0, score: 1000, kb: 0.15, color: '#b13e53', music: 'boss', name: ['DÄMONENFÜRST', 'DEMON LORD'], title: ['HERR DES INFERNOS', 'LORD OF THE INFERNO'] },
+    dragon: { ai: 'dragon', boss: true, hp: 800, spd: 70, dmg: 26, range: 0, bw: 34, bh: 24, windup: 0.5, strike: 0.9, recover: 1.2, cd: 2.0, score: 1500, kb: 0.1, fly: true, color: '#73eff7', music: 'bossDragon', name: ['FROSTDRACHE', 'FROST WYRM'], title: ['DER LETZTE STURM', 'THE FINAL STORM'] },
+    sandworm: { ai: 'worm', boss: true, hp: 460, spd: 80, dmg: 24, range: 30, bw: 30, bh: 40, windup: 0.7, strike: 0.5, recover: 1.6, cd: 1.6, score: 900, kb: 0.1, color: '#ffcd75', music: 'bossWorm', name: ['SANDWURM', 'SAND WORM'], title: ['SCHRECKEN DER DÜNEN', 'TERROR OF THE DUNES'] },
+    toadking: { ai: 'toad', boss: true, hp: 540, spd: 40, dmg: 22, range: 110, bw: 30, bh: 28, windup: 0.55, strike: 0.5, recover: 0.7, cd: 1.6, score: 1100, kb: 0.1, color: '#38b764', music: 'bossToad', name: ['KRÖTENKÖNIG', 'TOAD KING'], title: ['FÜRST DES SUMPFES', 'LORD OF THE BOG'] },
+    stormknight: { ai: 'storm', boss: true, hp: 640, spd: 46, dmg: 24, range: 34, bw: 16, bh: 28, windup: 0.45, strike: 0.18, recover: 0.55, cd: 1.2, score: 1400, kb: 0.1, parry: 0.35, color: '#73eff7', music: 'bossStorm', name: ['STURMRITTER', 'STORM KNIGHT'], title: ['HÜTER DER FESTUNG', 'WARDEN OF THE KEEP'] },
   };
   const PROJ = {
     fireball: { w: 8, h: 8, ref: true, col: '#ef7d57' },
@@ -507,13 +518,17 @@
     soulfire: { w: 8, h: 8, ref: true, col: '#a7f070' },
     iceshard: { w: 6, h: 6, ref: true, col: '#73eff7' },
     shockwave: { w: 14, h: 8, ref: false, col: '#ffcd75' },
+    spore: { w: 8, h: 8, ref: true, col: '#b55088' },
+    feather: { w: 8, h: 4, ref: true, col: '#ef7d57' },
+    sandball: { w: 8, h: 8, ref: true, col: '#ffcd75' },
+    bolt: { w: 10, h: 44, ref: false, col: '#73eff7' },
   };
   const THEMES = [
     {
       music: 'battle', boss: 'slimeking', ground: 'ground', fill: ['#38b764', '#5d3a28'], moon: '#f4f4f4', stars: true, mountains: true, pillars: true,
       sky: ['#1a1c2c', '#211f3a', '#29244a', '#332a58', '#3e3166', '#4b3873'],
       props: [['tree', [14, 62, 104, 214, 258, 306]]],
-      pool: [['slime', 1, 1], ['bat', 1, 2], ['spider', 1, 2], ['skeleton', 2, 3], ['archer', 2, 4]],
+      pool: [['slime', 1, 1], ['bat', 1, 2], ['spider', 1, 2], ['skeleton', 2, 3], ['archer', 2, 3]],
     },
     {
       music: 'crypt', boss: 'lich', ground: 'ground_crypt', fill: ['#566c86', '#333c57'], moon: '#a7f070', stars: true, mountains: false, pillars: true,
@@ -531,11 +546,32 @@
       music: 'frost', boss: 'dragon', ground: 'ground_snow', fill: ['#f4f4f4', '#41506b'], moon: '#f4f4f4', stars: true, mountains: true, pillars: false, snow: true,
       sky: ['#16203a', '#1d2c4f', '#263a63', '#304a78', '#3b5c8c', '#4a6fa0'],
       props: [['pine', [14, 62, 110, 210, 262, 306]]],
-      pool: [['golem', 4, 1], ['ghost', 2, 1], ['orc', 3, 1], ['archer', 2, 1], ['spider', 1, 1], ['skeleton', 2, 1], ['mage', 3, 2]],
+      pool: [['golem', 4, 1], ['ghost', 2, 1], ['orc', 3, 1], ['archer', 2, 1], ['spider', 1, 1], ['skeleton', 2, 1], ['mage', 3, 2], ['duelist', 4, 3]],
+    },
+    {
+      music: 'desert', boss: 'sandworm', ground: 'ground_sand', fill: ['#ffcd75', '#a46422'], moon: null, stars: false, mountains: true, pillars: false, sand: true,
+      tint: 'rgba(200,120,40,0.16)', sky: ['#2b1a2e', '#3d2238', '#5a2d3c', '#7a3a3c', '#9a4d3a', '#b8663a'],
+      props: [['ruin', [28, 272]], ['cactus', [84, 124, 198, 236, 304]]],
+      pool: [['scorpion', 2, 1], ['spider', 1, 1], ['slime', 1, 1], ['mummy', 3, 2], ['archer', 2, 2], ['bat', 1, 1]],
+    },
+    {
+      music: 'swamp', boss: 'toadking', ground: 'ground_swamp', fill: ['#38b764', '#1e3a35'], moon: '#a7f070', stars: true, mountains: false, pillars: false, spores: true,
+      tint: 'rgba(40,120,60,0.12)', sky: ['#0d1a14', '#12221a', '#172b20', '#1d3426', '#233e2c', '#2a4832'],
+      props: [['bigshroom', [20, 112, 300]], ['reeds', [60, 150, 180, 240, 270]]],
+      pool: [['toad', 2, 1], ['shroom', 3, 1], ['slime', 1, 1], ['ghost', 2, 2], ['spider', 1, 1], ['mummy', 3, 3]],
+    },
+    {
+      music: 'storm', boss: 'stormknight', ground: 'ground_castle', fill: ['#94b0c2', '#333c57'], moon: '#566c86', stars: false, mountains: false, pillars: true, rain: true,
+      sky: ['#0e1020', '#141834', '#1a2044', '#212a55', '#283466', '#303f78'],
+      props: [['spire', [22, 298]], ['banner', [92, 150, 172, 230]]],
+      pool: [['harpy', 2, 1], ['skeleton', 2, 1], ['duelist', 4, 1], ['archer', 2, 2], ['mage', 3, 2], ['golem', 4, 3]],
     },
   ];
-  const themeOf = (n) => (Math.ceil(n / 5) - 1) % THEMES.length;
-  const loopOf = (n) => Math.floor((n - 1) / 20);
+  // World order: Forest, Desert, Crypt, Swamp, Inferno, Storm Keep, Frost; 4 waves each (wave 4 = boss)
+  const WORLDS = [0, 4, 1, 5, 2, 6, 3], WAVES_PER_WORLD = 4;
+  const themeOf = (n) => WORLDS[(Math.ceil(n / WAVES_PER_WORLD) - 1) % WORLDS.length];
+  const loopOf = (n) => Math.floor((n - 1) / (WAVES_PER_WORLD * WORLDS.length));
+  const isBossWave = (n) => n % WAVES_PER_WORLD === 0;
 
   const UPGRADES = [
     { id: 'dmg', n: ['SCHARFE KLINGE', 'SHARP BLADE'], d: [['+25% SCHADEN'], ['+25% DAMAGE']], apply: (p) => { p.dmg *= 1.25; } },
@@ -564,7 +600,7 @@
     { id: 'wave', once: true, r: 2, n: ['SCHWERTWELLE', 'SWORD WAVE'], d: [['SCHWERER HIEB', 'SENDET EINE', 'DRUCKWELLE'], ['HEAVY BLOW', 'SENDS A', 'SHOCKWAVE']], apply: (p) => { p.swordWave = true; } },
     { id: 'second', once: true, r: 2, n: ['ZWEITE CHANCE', 'SECOND WIND'], d: [['ÜBERLEBE EINEN', 'TÖDLICHEN', 'TREFFER'], ['SURVIVE ONE', 'LETHAL HIT']], apply: (p) => { p.secondWind = true; } },
     { id: 'combo', n: ['COMBO-MEISTER', 'COMBO MASTER'], d: [['COMBO HÄLT', '+1 SEKUNDE'], ['COMBO LASTS', '+1 SECOND']], apply: (p) => { p.comboTime += 1; } },
-    { id: 'charge', n: ['AUFLADUNG', 'OVERCHARGE'], d: [['+40 ULTI ZU', 'JEDER WELLE'], ['+40 ULTI EACH', 'WAVE']], apply: (p) => { p.ultiStart += 40; } },
+    { id: 'charge', n: ['AUFLADUNG', 'OVERCHARGE'], d: [['+25 ULTI ZU', 'JEDER WELLE'], ['+25 ULTI EACH', 'WAVE']], apply: (p) => { p.ultiStart += 25; } },
     { id: 'execute', r: 1, n: ['HINRICHTUNG', 'EXECUTIONER'], d: [['+60% SCHADEN', 'GEGEN SCHWACHE'], ['+60% DAMAGE', 'VS WEAKENED']], apply: (p) => { p.execute += 0.6; } },
   ];
   const RARITY = [
@@ -693,7 +729,7 @@
         sfx('block'); G.freeze = 0.09; G.shake = 2;
         fxSpr('spark', p.x + p.face * 10, p.y - 12);
         num(t('parry'), p.x, p.y - 28, '#73eff7');
-        addEnergy(20 * p.eGain);
+        addEnergy(25 * p.eGain);
         if (attacker.T.boss) attacker.cd = Math.max(attacker.cd, 1.6);
         else { setE(attacker, 'hurt'); attacker.stun = 1.0; attacker.vx = p.face * 90; }
         return true;
@@ -702,7 +738,7 @@
       sfx('block');
       fxSpr('spark', p.x + p.face * 10, p.y - 12);
       p.vx = -from * 70;
-      addEnergy(4 * p.eGain);
+      addEnergy(3 * p.eGain);
     } else {
       sfx('hurt');
       p.flash = 0.15; p.inv = 0.75;
@@ -839,9 +875,9 @@
   function spawnEnemy(type, opt = {}) {
     const T = TYPES[type], n = Math.max(1, G.wave), loop = loopOf(n);
     const side = opt.side || (Math.random() < 0.5 ? -1 : 1);
-    let hpMul = 1 + (n - 1) * 0.1, dmgMul = 1 + (n - 1) * 0.05;
+    let hpMul = 1 + (n - 1) * 0.12, dmgMul = 1 + (n - 1) * 0.07;
     if (T.boss) { hpMul = 1 + loop * 0.7; dmgMul = 1 + loop * 0.25; }
-    const elite = !T.boss && type !== 'dummy' && !opt.noElite && n >= 3 && Math.random() < Math.min(0.3, (n - 2) * 0.03);
+    const elite = !T.boss && type !== 'dummy' && !opt.noElite && n >= 3 && Math.random() < (G.mod === 'elite' ? 0.6 : Math.min(0.35, (n - 2) * 0.04));
     if (elite) { hpMul *= 2; dmgMul *= 1.3; }
     const e = {
       type, T, x: opt.x !== undefined ? opt.x : side < 0 ? -16 : W + 16,
@@ -867,6 +903,17 @@
   const speedOf = (e) => e.T.spd * (e.enraged ? 1.35 : 1) * (e.elite ? 1.15 : 1) * (e.slowT > 0 ? 0.55 : 1);
 
   function hitEnemy(e, dmg, dir, force, special, crit) {
+    // Duelists parry light frontal hits and riposte at once
+    if (e.T.parry && !special && force < 1.5 && dir === -e.face && !e.under && ['move', 'recover', 'windup'].includes(e.state) && Math.random() < e.T.parry) {
+      e.blockT = 0.35;
+      sfx('clang'); fxSpr('spark', e.x + e.face * 8, e.y - e.T.bh / 2);
+      num(t('parry'), e.x, e.y - e.T.bh - 6, '#ef7d57');
+      if (P) P.vx = -dir * 130;
+      G.freeze = Math.max(G.freeze, 0.05);
+      if (e.state !== 'windup') { setE(e, 'windup'); e.action = 'slash'; }
+      e.quick = true;
+      return;
+    }
     // Golem shield: frontal hits bounce off (except heavy blow, ulti, counter)
     if (e.T.shield && !special && force < 1.5 && dir === -e.face && e.state !== 'hurt') {
       e.blockT = 0.3;
@@ -878,12 +925,22 @@
     }
     dmg = Math.max(1, Math.round(dmg));
     e.hp -= dmg; e.flash = 0.12;
+    // Poise: too many light hits in a row and the enemy toughens up and strikes back
+    if (!e.T.boss && !special && force < 1.5 && e.type !== 'dummy' && !(e.armorT > 0)) {
+      const lim = e.T.poise || (e.maxHp >= 30 ? 4 : 99);
+      e.poiseN = (e.poiseT > 0 ? e.poiseN : 0) + 1; e.poiseT = 1.1;
+      if (e.poiseN >= lim && e.hp > 0) {
+        e.armorT = 1.4; e.poiseN = 0; sfx('poise');
+        num('!', e.x, e.y - e.T.bh - 12, '#ffcd75');
+        if (e.state === 'move' || e.state === 'recover' || e.state === 'hurt') { setE(e, 'windup'); e.quick = true; }
+      }
+    }
     num(crit ? dmg + '!' : dmg, e.x + rand(-3, 3), e.y - e.T.bh - 6, crit ? '#ffee55' : force > 1.5 ? '#ffcd75' : '#f4f4f4');
     fxSpr('spark', e.x - dir * 3, e.y - e.T.bh / 2);
     sfx(crit ? 'crit' : 'hit');
     G.freeze = Math.max(G.freeze, force > 1.5 ? 0.07 : 0.04);
     G.shake = Math.max(G.shake, force > 1.5 ? 3 : 1.5);
-    if (!special) addEnergy(6 * P.eGain);
+    if (!special) addEnergy(2.5 * P.eGain);
     if (P.vamp && P.hp > 0) P.hp = Math.min(P.maxHp, P.hp + P.vamp);
     G.combo++; G.comboT = P.comboTime;
     if (!special && e.type !== 'dummy') {
@@ -900,7 +957,7 @@
     }
     if (e.type === 'slimeking') checkSplit(e);
     if (e.hp <= 0) return killEnemy(e, dir);
-    if (!e.T.boss || special) {
+    if ((!e.T.boss && !(e.armorT > 0)) || special) {
       setE(e, 'hurt');
       e.stun = (e.T.boss ? 0.35 : 0.22) + 0.1 * force;
       e.vx = dir * 110 * force * e.T.kb;
@@ -934,6 +991,7 @@
   function killEnemy(e, dir) {
     setE(e, 'dead');
     e.hp = 0; e.vx = dir * 70; e.vy = -100;
+    if (e.type !== 'dummy' && P) addEnergy(4 * P.eGain);
     const pts = Math.round(e.T.score * comboMult() * (e.elite ? 2.5 : 1));
     G.score += pts; G.kills++;
     num('+' + pts, e.x, e.y - e.T.bh - 14, '#a7f070');
@@ -1001,8 +1059,8 @@
           break;
         case 'windup':
           e.vx *= 0.7; e.face = Math.sign(dx) || e.face;
-          if (e.t > T.windup * rate(e)) {
-            setE(e, 'strike'); e.hitDone = false;
+          if (e.t > T.windup * rate(e) * (e.quick ? 0.5 : 1)) {
+            setE(e, 'strike'); e.hitDone = false; e.quick = false;
             if (T.slam) shockwaves(e, 120, 0.8); else sfx('swing');
           }
           break;
@@ -1023,7 +1081,7 @@
           break;
         case 'windup':
           e.vx *= 0.7; e.face = Math.sign(dx) || e.face;
-          if (e.t > T.windup * rate(e)) { setE(e, 'strike'); e.hitDone = false; e.vx = e.face * T.lunge[0]; e.vy = T.lunge[1]; }
+          if (e.t > T.windup * rate(e) * (e.quick ? 0.5 : 1)) { setE(e, 'strike'); e.hitDone = false; e.quick = false; e.vx = e.face * T.lunge[0]; e.vy = T.lunge[1]; }
           break;
         case 'strike':
           bodyHit(e);
@@ -1042,6 +1100,11 @@
           const tx = P.x - e.face * 26, ty = P.y - 34 + Math.sin(G.time * 3 + e.phase) * 6;
           const ddx = tx - e.x, ddy = ty - e.y, d = Math.hypot(ddx, ddy) || 1, sp = speedOf(e);
           e.vx = (ddx / d) * sp; e.vy = (ddy / d) * sp * 0.8;
+          if (T.feathers && e.entered && e.castCd <= 0 && adx > 50) {
+            e.castCd = rand(2.6, 3.6);
+            for (const a of [-0.2, 0, 0.2]) { const [vx, vy] = aimAt(e.x, e.y - 6, 140, a); shoot('feather', e.x, e.y - 6, vx, vy, e.dmg * 0.6, { life: 3 }); }
+            sfx('feather');
+          }
           if (adx < 40 && e.cd <= 0 && !e.phasing) setE(e, 'windup');
           break;
         }
@@ -1100,6 +1163,202 @@
         case 'windup': if (e.t > e.T.windup) { setE(e, 'strike'); e.hitDone = false; sfx('swing'); } break;
         case 'strike': meleeHit(e); if (e.t > e.T.strike) setE(e, 'recover'); break;
         case 'recover': if (e.t > e.T.recover) { setE(e, 'move'); e.cd = e.T.cd; } break;
+      }
+    },
+    burrow(e, dx, adx) {
+      const T = e.T;
+      e.phasing = !!e.under;
+      switch (e.state) {
+        case 'move':
+          e.face = Math.sign(dx) || e.face;
+          if (e.entered && e.castCd <= 0 && adx > 45) { e.under = true; setE(e, 'cast'); sfx('burrow'); dust(e.x, GROUND, 8); break; }
+          if (adx > T.range) e.vx = e.face * speedOf(e);
+          else { e.vx = 0; if (e.cd <= 0) setE(e, 'windup'); }
+          break;
+        case 'cast': // tunnelling towards the player
+          e.vx = (Math.sign(dx) || 1) * speedOf(e) * 2.2;
+          if (Math.random() < 0.5) dust(e.x, GROUND, 1);
+          if (adx < 8 || e.t > 2.2) { e.vx = 0; e.action = 'pop'; setE(e, 'windup'); }
+          break;
+        case 'windup':
+          e.vx *= 0.7; e.face = Math.sign(dx) || e.face;
+          if (e.t > T.windup * rate(e) * (e.action === 'pop' ? 1.6 : e.quick ? 0.5 : 1)) {
+            setE(e, 'strike'); e.hitDone = false; e.quick = false;
+            if (e.action === 'pop') { e.under = false; e.action = null; e.vy = -170; sfx('emerge'); dust(e.x, GROUND, 10); e.castCd = rand(3.5, 5); }
+            else sfx('swing');
+          }
+          break;
+        case 'strike':
+          bodyHit(e); meleeHit(e);
+          if (e.t > T.strike) setE(e, 'recover');
+          break;
+        case 'recover': recover(e); break;
+      }
+    },
+    lobber(e, dx, adx) {
+      const T = e.T;
+      switch (e.state) {
+        case 'move':
+          e.face = Math.sign(dx) || e.face;
+          if (!e.entered || adx > 150) e.vx = e.face * speedOf(e);
+          else { e.vx = 0; if (e.cd <= 0) { e.action = adx < 26 ? 'puff' : 'lob'; setE(e, 'windup'); } }
+          break;
+        case 'windup':
+          e.vx = 0; e.face = Math.sign(dx) || e.face;
+          if (e.t > T.windup * rate(e) * (e.action === 'puff' || e.quick ? 0.5 : 1)) {
+            setE(e, 'strike'); e.hitDone = false; e.quick = false; sfx('spore');
+            if (e.action === 'puff') burst(e.x, e.y - 10, '#b55088', 16, 60);
+            else {
+              const n = e.elite ? 3 : 2, g = 260, sx = e.x + e.face * 4, sy = e.y - 20;
+              for (let i = 0; i < n; i++) {
+                const tt = 1 + i * 0.15, tx = clamp(P.x + rand(-10, 10) + (i - (n - 1) / 2) * 18, 6, W - 6);
+                shoot('spore', sx, sy, (tx - sx) / tt, (GROUND - 6 - sy) / tt - 0.5 * g * tt, e.dmg, { grav: g, life: 4 });
+              }
+            }
+          }
+          break;
+        case 'strike':
+          if (e.action === 'puff' && !e.hitDone && P.state !== 'dead' && overlap({ x: e.x - 22, y: e.y - 26, w: 44, h: 26 }, pBox(P))) { e.hitDone = true; hurtPlayer(e.dmg, e.x, null); }
+          if (e.t > T.strike + 0.2) setE(e, 'recover');
+          break;
+        case 'recover': recover(e); break;
+      }
+    },
+    worm(e, dx) {
+      const T = e.T;
+      e.phasing = !!e.under;
+      switch (e.state) {
+        case 'move': // travelling underground
+          if (!e.under) { e.under = true; sfx('burrow'); dust(e.x, GROUND, 14); }
+          e.face = Math.sign(dx) || e.face;
+          e.vx = clamp(dx * 2, -speedOf(e), speedOf(e));
+          if (Math.random() < 0.6) dust(e.x + rand(-12, 12), GROUND, 1);
+          G.shake = Math.max(G.shake, 0.8);
+          if (e.entered && e.cd <= 0) { e.action = Math.random() < 0.35 && e.hp < e.maxHp * 0.8 ? 'spit' : 'erupt'; setE(e, 'windup'); e.tx = P.x; }
+          break;
+        case 'windup':
+          e.vx = e.action === 'erupt' ? clamp((e.tx - e.x) * 4, -60, 60) : 0;
+          if (Math.random() < 0.5) dust(e.x + rand(-14, 14), GROUND, 2);
+          if (e.t > T.windup * rate(e)) {
+            setE(e, 'strike'); e.hitDone = false; e.under = false;
+            sfx('emerge'); G.shake = 6; dust(e.x, GROUND, 20);
+            const n = e.enraged ? 7 : 4;
+            for (let i = 0; i < n; i++) shoot('sandball', e.x, GROUND - 30, rand(-120, 120), rand(-260, -180), e.dmg * 0.5, { grav: 420, life: 3 });
+            e.spits = e.action === 'spit' ? (e.enraged ? 4 : 3) : 0; e.emit = 0.3;
+          }
+          break;
+        case 'strike':
+          bodyHit(e);
+          if (e.t > T.strike) setE(e, 'recover');
+          break;
+        case 'recover': // above ground: the window to hit it
+          e.vx = 0; e.face = Math.sign(dx) || e.face;
+          if (e.spits > 0) {
+            e.emit -= DT;
+            if (e.emit <= 0) {
+              e.emit = 0.45; e.spits--;
+              const [vx, vy] = aimAt(e.x + e.face * 14, e.y - 30, 150);
+              shoot('sandball', e.x + e.face * 14, e.y - 30, vx, vy, e.dmg * 0.6, { life: 3 }); sfx('spore');
+            }
+          }
+          if (e.t > T.recover * rate(e)) { setE(e, 'move'); e.cd = T.cd * rand(0.8, 1.3) * rate(e); }
+          break;
+      }
+    },
+    toad(e, dx, adx) {
+      const T = e.T;
+      switch (e.state) {
+        case 'move':
+          e.face = Math.sign(dx) || e.face;
+          if (e.onGround) {
+            e.vx *= 0.8; e.hop -= DT;
+            if (!e.entered) e.vx = e.face * speedOf(e);
+            else if (e.hop <= 0 && adx > 70) { e.vy = -170; e.vx = e.face * speedOf(e) * 1.6; e.hop = 0.7; }
+            if (e.entered && e.cd <= 0) {
+              const r = Math.random(), minions = G.enemies.filter((o) => o.type === 'toad' && o.state !== 'dead').length;
+              e.action = adx < T.range && r < 0.5 ? 'tongue' : minions < 2 && r < 0.75 ? 'croak' : 'leap';
+              setE(e, e.action === 'croak' ? 'cast' : 'windup'); e.done = false; e.vx = 0;
+            }
+          }
+          break;
+        case 'windup':
+          e.vx = 0; e.face = Math.sign(dx) || e.face;
+          if (e.t > T.windup * rate(e)) {
+            setE(e, 'strike'); e.hitDone = false;
+            if (e.action === 'leap') { e.vy = -360; e.vx = clamp((P.x - e.x) * 1.3, -200, 200); e.onGround = false; sfx('jump'); }
+            else { e.tongue = 0; sfx('tongue'); }
+          }
+          break;
+        case 'strike':
+          if (e.action === 'leap') {
+            bodyHit(e);
+            if ((e.t > 0.2 && e.onGround) || e.t > 2.5) { shockwaves(e, 140, 1.4); G.shake = 6; setE(e, 'recover'); }
+          } else {
+            const out = e.t < 0.25 ? e.t / 0.25 : Math.max(0, 1 - (e.t - 0.25) / 0.25);
+            e.tongue = out * T.range;
+            const mx = e.x + e.face * 14, my = e.y - 14;
+            const box = { x: e.face > 0 ? mx : mx - e.tongue, y: my - 4, w: e.tongue, h: 8 };
+            if (!e.hitDone && P.state !== 'dead' && e.tongue > 4 && overlap(box, pBox(P))) {
+              if (hurtPlayer(e.dmg, e.x, e)) { e.hitDone = true; if (P.state === 'hurt') P.vx = -e.face * 160; }
+            }
+            if (e.t > 0.5) {
+              e.tongue = 0;
+              if (e.enraged && !e.again) { e.again = true; setE(e, 'windup'); e.t = T.windup * 0.5; }
+              else { e.again = false; setE(e, 'recover'); }
+            }
+          }
+          break;
+        case 'cast':
+          e.vx = 0;
+          if (e.t > 0.6 && !e.done) {
+            e.done = true; sfx('croak'); G.shake = 3;
+            for (const sd of [-1, 1]) { const m = spawnEnemy('toad', { x: clamp(e.x + sd * 26, 12, W - 12), entered: true, noElite: true }); m.vy = -150; }
+            if (e.enraged) for (let i = 0; i < 5; i++) shoot('spore', e.x, e.y - 26, rand(-110, 110), rand(-240, -170), e.dmg * 0.5, { grav: 300, life: 3 });
+          }
+          if (e.t > 1.0) setE(e, 'recover');
+          break;
+        case 'recover': recover(e); break;
+      }
+    },
+    storm(e, dx, adx) {
+      const T = e.T;
+      switch (e.state) {
+        case 'move':
+          e.face = Math.sign(dx) || e.face;
+          if (e.entered && e.castCd <= 0) { e.action = 'thunder'; setE(e, 'cast'); e.vx = 0; e.done = false; e.castCd = e.enraged ? 3.2 : 4.5; break; }
+          if (e.entered && e.cd <= 0 && adx > 90 && Math.random() < 0.5) { e.action = 'dash'; setE(e, 'windup'); e.vx = 0; break; }
+          if (adx > T.range) e.vx = e.face * speedOf(e);
+          else { e.vx = 0; if (e.cd <= 0) { e.action = 'slash'; setE(e, 'windup'); } }
+          break;
+        case 'windup':
+          e.vx *= 0.7;
+          if (e.action !== 'dash' || e.t < 0.2) e.face = Math.sign(dx) || e.face;
+          if (e.t > T.windup * rate(e) * (e.quick ? 0.5 : e.action === 'dash' ? 1.5 : 1)) {
+            e.quick = false; setE(e, 'strike'); e.hitDone = false;
+            if (e.action === 'dash') { sfx('dash'); e.vx = e.face * 260; e.emit = 0; } else sfx('swing');
+          }
+          break;
+        case 'strike':
+          if (e.action === 'dash') {
+            bodyHit(e); meleeHit(e);
+            e.emit -= DT;
+            if (e.emit <= 0) { e.emit = 0.1; shoot('bolt', e.x, GROUND - 24, 0, 0, e.dmg * 0.5, { t: -0.5, life: 0.25 }); }
+            if (e.t > 0.45 || e.x <= 20 || e.x >= W - 20) { e.vx = 0; setE(e, 'recover'); }
+          } else { meleeHit(e, 14); if (e.t > T.strike) setE(e, 'recover'); }
+          break;
+        case 'cast':
+          e.vx = 0;
+          if (e.t > 0.5 && !e.done) {
+            e.done = true; sfx('summon');
+            const n = e.enraged ? 6 : 4;
+            for (let i = 0; i < n; i++) {
+              const x = i === 0 ? P.x : clamp(P.x + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * rand(36, 50), 8, W - 8);
+              shoot('bolt', x, GROUND - 24, 0, 0, e.dmg * 0.8, { t: -0.9 - i * (e.enraged ? 0.12 : 0.2), life: 0.25 });
+            }
+          }
+          if (e.t > 1.0) setE(e, 'recover');
+          break;
+        case 'recover': recover(e); break;
       }
     },
     slimeking(e, dx) {
@@ -1275,6 +1534,8 @@
   function updateEnemy(e, dt) {
     const T = e.T;
     e.t += dt; e.flash -= dt; e.cd -= dt; e.tp -= dt; e.castCd -= dt; e.blockT -= dt;
+    if (e.armorT > 0) e.armorT -= dt;
+    if (e.poiseT > 0) e.poiseT -= dt;
     if (e.state === 'dead') {
       e.deadT += dt; e.vx *= 0.92;
       e.vy += GRAV * dt; e.x += e.vx * dt; e.y = Math.min(GROUND, e.y + e.vy * dt);
@@ -1299,7 +1560,7 @@
     const dx = P.x - e.x;
     if (e.state === 'hurt') {
       e.vx *= 0.9; if (T.fly) e.vy *= 0.9;
-      e.phasing = false;
+      e.phasing = false; e.under = false; e.tongue = 0;
       if (e.t > e.stun) setE(e, 'move');
     } else if (P.state === 'dead') {
       e.vx *= 0.8; if (T.fly) e.vy *= 0.8;
@@ -1348,13 +1609,15 @@
         const a = cur + clamp(d, -f.homing * dt, f.homing * dt);
         f.vx = Math.cos(a) * sp; f.vy = Math.sin(a) * sp;
       }
+      if (f.grav) f.vy += f.grav * dt;
+      if (f.kind === 'bolt' && !f.fired) { f.fired = true; sfx('thunder'); G.flash = Math.max(G.flash, 0.08); G.shake = Math.max(G.shake, 2); }
       f.x += f.vx * dt; f.y += f.vy * dt;
-      if (f.kind === 'shockwave') {
-        f.y = GROUND - 4;
+      if (f.kind === 'shockwave' || f.kind === 'bolt') {
+        if (f.kind === 'shockwave') f.y = GROUND - 4;
         if (Math.random() < 0.4) G.parts.push({ x: f.x, y: GROUND - 1, vx: rand(-10, 10), vy: rand(-40, -10), life: 0.3, max: 0.3, col: '#ffcd75', s: 1, grav: 1 });
       } else if (f.y >= GROUND - 2) {
         f.dead = true; burst(f.x, GROUND - 2, k.col, 6, 50);
-        if (f.vy > 60) sfx('explode');
+        if (f.vy > 60 && !f.grav) sfx('explode');
       }
       if (f.x < -24 || f.x > W + 24 || f.y < -260 || f.life <= 0) f.dead = true;
       if (f.dead) continue;
@@ -1362,7 +1625,7 @@
       if (f.hostile) {
         if (!f.hitP && P.state !== 'dead' && overlap(box, pBox(P))) {
           if (hurtPlayer(f.dmg, f.x - (Math.sign(f.vx) || 0) * 20, null)) {
-            if (f.kind === 'shockwave') f.hitP = true;
+            if (f.kind === 'shockwave' || f.kind === 'bolt') f.hitP = true;
             else { f.dead = true; burst(f.x, f.y, k.col, 8, 60); }
           }
         }
@@ -1390,7 +1653,7 @@
         k.dead = true;
         if (k.kind === 'coin') { const v = 10 * G.wave; G.score += v; gainCoins(coinValue(), k.x, k.y - 10); sfx('coin'); }
         else if (k.kind === 'heart') { P.hp = Math.min(P.maxHp, P.hp + 25); sfx('heal'); num('+25 ' + t('hp'), k.x, k.y - 10, '#a7f070'); }
-        else { addEnergy(40); sfx('potion'); num('+' + t('energy'), k.x, k.y - 10, '#73eff7'); }
+        else { addEnergy(30); sfx('potion'); num('+' + t('energy'), k.x, k.y - 10, '#73eff7'); }
       }
       if (k.t > 10) k.dead = true;
     }
@@ -1418,6 +1681,12 @@
     const th = THEMES[Math.max(0, G.theme)];
     if (th.embers && Math.random() < 0.25) G.amb.push({ x: rand(0, W), y: GROUND, vx: rand(-6, 6), vy: rand(-28, -12), life: rand(2, 4), col: Math.random() < 0.5 ? '#ef7d57' : '#ffcd75' });
     if (th.snow && Math.random() < 0.35) G.amb.push({ x: rand(-10, W), y: -2, vx: rand(4, 12), vy: rand(10, 22), life: 12, col: '#f4f4f4' });
+    if (th.sand && Math.random() < 0.3) G.amb.push({ x: -4, y: rand(GROUND - 70, GROUND - 2), vx: rand(50, 90), vy: rand(-3, 3), life: 7, col: Math.random() < 0.5 ? '#ffcd75' : '#ef7d57' });
+    if (th.spores && Math.random() < 0.15) G.amb.push({ x: rand(0, W), y: GROUND - 1, vx: rand(-4, 4), vy: rand(-12, -5), life: rand(4, 8), col: Math.random() < 0.6 ? '#a7f070' : '#b55088' });
+    if (th.rain) {
+      for (let i = 0; i < 2; i++) if (Math.random() < 0.7) G.amb.push({ x: rand(0, W + 60), y: -2, vx: -40, vy: rand(190, 230), life: 2, col: '#73eff7' });
+      if (Math.random() < 0.0025 && G.state === 'play') G.flash = Math.max(G.flash, 0.12);
+    }
     for (const a of G.amb) { a.life -= dt; a.x += (a.vx + Math.sin(G.time * 2 + a.y * 0.1) * 4) * dt; a.y += a.vy * dt; if (a.y > GROUND) a.life = 0; }
     G.amb = G.amb.filter((a) => a.life > 0);
   }
@@ -1427,32 +1696,36 @@
   // =====================================================================
   function buildQueue(n) {
     const th = THEMES[themeOf(n)], loop = loopOf(n);
-    if (n % 5 === 0) {
+    if (isBossWave(n)) {
       const q = [th.boss];
-      const escorts = { slimeking: [], lich: ['bat', 'bat'], boss: ['bat', 'slime', 'bat'], dragon: ['ghost', 'ghost'] }[th.boss] || [];
+      const escorts = { slimeking: [], lich: ['bat', 'bat'], boss: ['bat', 'slime', 'bat'], dragon: ['ghost', 'ghost'], sandworm: ['scorpion'], toadking: ['toad'], stormknight: ['harpy'] }[th.boss] || [];
       for (let i = 0; i < loop + 1; i++) q.push(...escorts);
       return q;
     }
-    const inTheme = ((n - 1) % 5) + 1;
+    const inTheme = ((n - 1) % WAVES_PER_WORLD) + 1;
     let pool = th.pool.filter((x) => loop > 0 || inTheme >= x[2]);
     if (loop > 0) for (const o of THEMES) pool = pool.concat(o.pool.filter((x) => x[1] <= 2));
-    let budget = 3 + n * 2;
+    let budget = 4 + Math.round(n * 2.3);
+    if (G.mod === 'swarm') budget += 6;
     const q = [];
     while (budget > 0) {
       const c = pick(pool);
+      if (G.mod === 'swarm' && c[1] > 2) continue;
       if (c[1] <= budget) { q.push(c[0]); budget -= c[1]; } else { q.push('slime'); budget -= 1; }
     }
     return q;
   }
   function startWave(n) {
+    // random wave events for variety (not on boss waves, not in the first waves)
+    G.mod = !isBossWave(n) && n >= 3 && Math.random() < 0.3 ? pick(['swarm', 'elite', 'ambush']) : null;
     G.wave = n; G.queue = buildQueue(n); G.spawnT = 1.4; G.cleared = false; G.clearT = 0;
     const ti = themeOf(n), newTheme = ti !== G.theme;
     setTheme(ti);
-    if (n % 5 === 0) {
+    if (isBossWave(n)) {
       banner(t('wave') + ' ' + n, t('bossfight'), 2);
       G.spawnT = 2.6;
     } else {
-      banner(t('wave') + ' ' + n, newTheme ? t('themes')[ti] : t('ready'), 2);
+      banner(t('wave') + ' ' + n, newTheme ? t('themes')[ti] : G.mod ? t('mod_' + G.mod) : t('ready'), 2);
       music(THEMES[ti].music);
     }
     sfx('waveStart');
@@ -1682,8 +1955,8 @@
   // Shop: skins individually or as a pack
   // =====================================================================
   const TABS = ['packs', 'knight', 'enemies', 'bosses'];
-  const BOSS_T = ['slimeking', 'lich', 'boss', 'dragon'];
-  const TARGET_ORDER = ['knight', 'slime', 'bat', 'skeleton', 'orc', 'spider', 'ghost', 'archer', 'mage', 'golem', 'slimeking', 'lich', 'boss', 'dragon'];
+  const BOSS_T = ['slimeking', 'sandworm', 'lich', 'toadking', 'boss', 'stormknight', 'dragon'];
+  const TARGET_ORDER = ['knight', 'slime', 'bat', 'skeleton', 'orc', 'spider', 'ghost', 'archer', 'mage', 'golem', 'scorpion', 'mummy', 'toad', 'shroom', 'harpy', 'duelist', ...BOSS_T];
   const PACK = {};
   for (const p of PACKS) PACK[p.id] = p;
   const SORTED = PACKS.flatMap((p) => SKINS.filter((s) => s.pack === p.id).sort((a, b) => TARGET_ORDER.indexOf(a.target) - TARGET_ORDER.indexOf(b.target)));
@@ -2016,10 +2289,11 @@
     if (P.state === 'dead') return;
     if (G.queue.length) {
       G.spawnT -= dt;
-      const maxAlive = Math.min(7, 3 + Math.floor(G.wave / 2));
+      const maxAlive = Math.min(8, 3 + Math.floor(G.wave / 2)) + (G.mod === 'swarm' ? 3 : 0);
       if (G.spawnT <= 0 && alive() < maxAlive) {
-        spawnEnemy(G.queue.shift());
-        G.spawnT = rand(0.7, 1.6) - Math.min(0.4, G.wave * 0.03);
+        spawnEnemy(G.queue.shift(), G.mod === 'ambush' ? { side: -1 } : {});
+        if (G.mod === 'ambush' && G.queue.length) spawnEnemy(G.queue.shift(), { side: 1 });
+        G.spawnT = (rand(0.7, 1.6) - Math.min(0.4, G.wave * 0.03)) * (G.mod === 'swarm' ? 0.5 : 1);
       }
     } else if (alive() === 0) {
       if (!G.cleared) {
@@ -2027,7 +2301,7 @@
         sfx('waveClear');
         banner(t('clear'), '+' + 50 * G.wave + ' ' + t('bonus'), 2);
         G.score += 50 * G.wave;
-        gainCoins(Math.round(Math.ceil(G.wave / 2) * P.greed), P.x, P.y - 40);
+        gainCoins(Math.round(Math.ceil(G.wave / 2) * P.greed * (G.mod ? 2 : 1)), P.x, P.y - 40);
       }
       G.clearT += dt;
       if (G.clearT > 2.4 && !G.pickups.length) openUpgrade();
@@ -2131,16 +2405,17 @@
   }
   function enemyAnim(e) {
     const n = animLen(e.type, 'attack');
-    if (e.T.shield && e.blockT > 0 && hasAnim(e.type, 'block')) return ['block', 0];
+    if (e.under && e.state !== 'dead') return [hasAnim(e.type, 'burrow') ? 'burrow' : 'idle', G.time * 6];
+    if ((e.T.shield || e.T.parry) && e.blockT > 0 && hasAnim(e.type, 'block')) return ['block', 0];
     switch (e.state) {
       case 'move':
         if (e.T.fly || e.type === 'slimeking') return ['move', G.time * 6 + e.phase];
         return [e.vx ? 'move' : 'idle', G.time * (e.vx ? 8 : 3) + e.phase];
       case 'windup':
-        if (e.type === 'mage' || (e.type === 'dragon' && e.action === 'rain')) return ['cast', e.t * 8];
+        if (e.type === 'mage' || (e.type === 'dragon' && e.action === 'rain') || (e.T.ai === 'lobber' && hasAnim(e.type, 'cast'))) return ['cast', e.t * 8];
         return ['attack', 0];
       case 'strike': return ['attack', Math.min(1, n - 1)];
-      case 'recover': return e.type === 'dragon' ? ['idle', G.time * 3] : ['attack', n - 1];
+      case 'recover': return e.type === 'dragon' || e.type === 'sandworm' ? ['idle', G.time * 3] : ['attack', n - 1];
       case 'hurt': return ['hurt', 0];
       case 'dead': return ['dead', 0];
       case 'cast': return [hasAnim(e.type, 'cast') ? 'cast' : 'attack', e.t * 8];
@@ -2161,7 +2436,7 @@
       for (const x of [44, 276]) {
         const fl = Math.sin(G.time * 13 + x) * 2;
         ctx.globalAlpha = 0.12;
-        ctx.fillStyle = G.theme === 1 ? '#a7f070' : '#ffcd75';
+        ctx.fillStyle = G.theme === 1 ? '#a7f070' : G.theme === 6 ? '#73eff7' : '#ffcd75';
         ctx.beginPath(); ctx.arc(x, GROUND - 58, 18 + fl, 0, Math.PI * 2); ctx.fill();
         ctx.globalAlpha = 1;
         drawSpr('torch', 'idle', G.time * 6 + x, x, GROUND - 48);
@@ -2176,20 +2451,25 @@
     for (const e of es) {
       const [an, idx] = enemyAnim(e);
       let alpha = e.state === 'dead' ? clamp(1.1 - e.deadT, 0, 1) : 1;
-      if (e.phasing) alpha = 0.3;
+      if (e.phasing && !e.under) alpha = 0.3;
       else if (e.T.ghost) alpha = 0.8;
       const shakeX = e.state === 'windup' ? (Math.floor(e.t * 30) % 2 ? 1 : -1) : 0;
       const flip = e.face < 0;
-      if (e.elite && e.state !== 'dead') {
-        ctx.globalAlpha = 0.55 + Math.sin(G.time * 8) * 0.2;
+      if ((e.elite || e.armorT > 0) && e.state !== 'dead') {
+        ctx.globalAlpha = e.armorT > 0 ? 0.6 + Math.sin(G.time * 30) * 0.3 : 0.55 + Math.sin(G.time * 8) * 0.2;
         for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) drawSpr(look(e.type), an, idx, e.x + shakeX + ox, e.y + oy, flip, true, ctx.globalAlpha);
         ctx.globalAlpha = 1;
       }
       if (e.enraged && Math.random() < 0.3) G.parts.push({ x: e.x + rand(-10, 10), y: e.y - rand(0, e.T.bh), vx: 0, vy: -30, life: 0.4, max: 0.4, col: '#ef7d57', s: 1, grav: 0 });
       drawSpr(look(e.type), an, idx, e.x + shakeX, e.y, flip, e.flash > 0, alpha);
+      if (e.tongue > 0) {
+        const mx = e.x + e.face * 14;
+        ctx.fillStyle = '#b13e53'; ctx.fillRect(Math.round(e.face > 0 ? mx : mx - e.tongue), Math.round(e.y - 15), Math.round(e.tongue), 2);
+        if (sprites.tongue) drawSpr('tongue', 'idle', 0, mx + e.face * e.tongue, e.y - 12, e.face < 0);
+      }
       if (e.slowT > 0 && e.state !== 'dead' && Math.random() < 0.2) G.parts.push({ x: e.x + rand(-5, 5), y: e.y - rand(0, e.T.bh), vx: 0, vy: 8, life: 0.4, max: 0.4, col: '#73eff7', s: 1, grav: 0 });
       if (e.elite && e.state !== 'dead') drawSpr('elite', 'idle', 0, e.x, e.y - e.T.bh - 6);
-      if (!e.T.boss && e.type !== 'dummy' && e.state !== 'dead' && e.hp < e.maxHp) {
+      if (!e.T.boss && e.type !== 'dummy' && e.state !== 'dead' && !e.under && e.hp < e.maxHp) {
         bar(Math.round(e.x - 7), Math.round(e.y - e.T.bh - (e.elite ? 15 : 5)), 14, 2, e.hp / e.maxHp, e.elite ? '#ffcd75' : '#ef7d57');
       }
     }
@@ -2208,7 +2488,15 @@
       }
     }
     for (const f of G.projs) {
-      if (f.t < 0) continue;
+      if (f.t < 0) {
+        // warning marker before a lightning strike
+        if (f.kind === 'bolt' && f.t > -1.4 && Math.floor(G.time * 16) % 2) {
+          ctx.fillStyle = '#ef7d57'; ctx.fillRect(Math.round(f.x - 6), GROUND - 2, 12, 2);
+          ctx.globalAlpha = 0.3; ctx.fillStyle = '#73eff7'; ctx.fillRect(Math.round(f.x - 1), 0, 2, GROUND); ctx.globalAlpha = 1;
+        }
+        continue;
+      }
+      if (f.kind === 'bolt' && !sprites.bolt) { ctx.fillStyle = '#f4f4f4'; ctx.fillRect(Math.round(f.x - 2), 0, 4, GROUND); continue; }
       const s = sprites[f.kind], h = s ? s.h : 8;
       drawSpr(f.kind, 'idle', f.t * 12, f.x, f.y + h / 2, f.vx < 0 || (f.vx === 0 && f.vy < 0), false);
       if (!f.hostile) { ctx.globalAlpha = 0.45; ctx.fillStyle = '#73eff7'; ctx.fillRect(Math.round(f.x - 5), Math.round(f.y - 5), 10, 10); ctx.globalAlpha = 1; }
@@ -2717,7 +3005,7 @@
   resetRun();
   setTheme(0);
   // For automated tests
-  window.__pf = { G, get P() { return P; }, shop, SKINS, PACKS, packState, openShop, openUpgrade, UPGRADES, sprites, startGame, beginWaves, startTutorial, setTheme, spawnEnemy, setLang, DEVICE, Save, settings, continueRun };
+  window.__pf = { G, get P() { return P; }, shop, SKINS, PACKS, packState, openShop, openUpgrade, UPGRADES, sprites, startGame, beginWaves, startTutorial, setTheme, startWave, TYPES, spawnEnemy, setLang, DEVICE, Save, settings, continueRun };
   canvas.focus();
   requestAnimationFrame(frame);
 })();

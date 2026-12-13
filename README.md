@@ -11,10 +11,10 @@ Fight as a knight against ever stronger waves of monsters and mighty bosses. Pic
 ## Features
 
 - **Fast melee combat** – combos, block, parry, dash and an ultimate special attack
-- **4 arenas** – Forest, Crypt, Inferno and Frost
-- **4 bosses** – Slime King, Lich, Demon and Frost Dragon, each with its own music
+- **7 worlds** – Forest, Desert, Crypt, Swamp, Inferno, Storm Keep and Frost
+- **7 bosses** – Slime King, Sand Worm, Lich, Toad King, Demon, Storm Knight and Frost Dragon, each with its own music
 - **27 upgrades** in three rarities, rerollable with coins
-- **Shop with 112 skins** – for the knight, enemies and bosses; buy them one by one or as Fire, Ice, Toxic, Shadow, Gold, Blood, Spirit and Candy packs
+- **Shop with 184 skins** – for the knight, enemies and bosses; buy them one by one or as Fire, Ice, Toxic, Shadow, Gold, Blood, Spirit and Candy packs
 - **Interactive tutorial** before every new run (skippable from the pause menu)
 - **Progress saving** – only with your consent
 - **English and German**
