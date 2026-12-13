@@ -822,6 +822,8 @@
 
   var SFX = {
     running: function () { return !!ctx && ctx.state === 'running'; },
+    // Audio output as a MediaStream (e.g. to record a trailer); null without Web Audio
+    tap: function () { try { if (!init()) return null; var d = ctx.createMediaStreamDestination(); comp.connect(d); return d.stream; } catch (e) { return null; } },
     unlock: function () {
       try {
         if (!AC) return;
