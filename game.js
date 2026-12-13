@@ -162,7 +162,7 @@
       s_lang: 'SPRACHE', s_music: 'MUSIK', s_sfx: 'EFFEKTE', s_shake: 'BILDSCHIRMWACKELN', s_save: 'SPEICHERN',
       s_delete: 'FORTSCHRITT LÖSCHEN', s_hint: 'W/S WÄHLEN   A/D ÄNDERN   ESC ZURÜCK', s_hintT: 'TIPPE AUF EINE ZEILE ODER DIE PFEILE',
       yes: 'JA', no: 'NEIN', c_title: 'SPIELSTAND SPEICHERN?',
-      c_text: 'DARF PIXEL KLINGE DEINEN FORTSCHRITT, DEINEN REKORD UND DEINE EINSTELLUNGEN IN COOKIES AUF DIESEM GERÄT SPEICHERN? ES WERDEN KEINE DATEN WEITERGEGEBEN.',
+      c_text: 'DARF PIXEL FIGHTER DEINEN FORTSCHRITT, DEINEN REKORD UND DEINE EINSTELLUNGEN IN COOKIES AUF DIESEM GERÄT SPEICHERN? ES WERDEN KEINE DATEN WEITERGEGEBEN.',
       c_note: 'DU KANNST DAS JEDERZEIT IN DEN EINSTELLUNGEN ÄNDERN.', c_yes: 'JA, SPEICHERN', c_no: 'NEIN, DANKE',
       shop: 'SHOP', tab_packs: 'PAKETE', tab_knight: 'RITTER', tab_enemies: 'GEGNER', tab_bosses: 'BOSSE',
       buy: 'KAUFEN', buyPack: 'PAKET', equip: 'ANLEGEN', unequip: 'ABLEGEN', equipAll: 'ALLE ANLEGEN',
@@ -210,7 +210,7 @@
       s_lang: 'LANGUAGE', s_music: 'MUSIC', s_sfx: 'EFFECTS', s_shake: 'SCREEN SHAKE', s_save: 'SAVING',
       s_delete: 'DELETE PROGRESS', s_hint: 'W/S SELECT   A/D CHANGE   ESC BACK', s_hintT: 'TAP A ROW OR THE ARROWS',
       yes: 'YES', no: 'NO', c_title: 'SAVE YOUR PROGRESS?',
-      c_text: 'MAY PIXEL KLINGE STORE YOUR PROGRESS, HIGH SCORE AND SETTINGS IN COOKIES ON THIS DEVICE? NO DATA IS SHARED.',
+      c_text: 'MAY PIXEL FIGHTER STORE YOUR PROGRESS, HIGH SCORE AND SETTINGS IN COOKIES ON THIS DEVICE? NO DATA IS SHARED.',
       c_note: 'YOU CAN CHANGE THIS ANYTIME IN THE SETTINGS.', c_yes: 'YES, SAVE', c_no: 'NO, THANKS',
       shop: 'SHOP', tab_packs: 'PACKS', tab_knight: 'KNIGHT', tab_enemies: 'ENEMIES', tab_bosses: 'BOSSES',
       buy: 'BUY', buyPack: 'PACK', equip: 'EQUIP', unequip: 'UNEQUIP', equipAll: 'EQUIP ALL',
@@ -2364,7 +2364,7 @@
 
   function drawLogo(cx, bottom) {
     if (sprites.logo) drawSpr('logo', 'idle', Math.floor(G.time * 0.8), cx, bottom);
-    else text('PIXEL KLINGE', cx, bottom - 28, 3, '#ffcd75', 'center', '#5d275d');
+    else text('PIXEL FIGHTER', cx, bottom - 28, 3, '#ffcd75', 'center', '#5d275d');
   }
 
   function drawLang() {
@@ -2715,7 +2715,7 @@
   resetRun();
   setTheme(0);
   // Für automatische Tests
-  window.__pf = { G, get P() { return P; }, shop, SKINS, PACKS, packState, openShop, openUpgrade, UPGRADES, sprites, startGame, beginWaves, startTutorial, spawnEnemy, setLang, DEVICE, Save, settings, continueRun };
+  window.__pf = { G, get P() { return P; }, shop, SKINS, PACKS, packState, openShop, openUpgrade, UPGRADES, sprites, startGame, beginWaves, startTutorial, setTheme, spawnEnemy, setLang, DEVICE, Save, settings, continueRun };
   canvas.focus();
   requestAnimationFrame(frame);
 })();
