@@ -141,7 +141,7 @@
       choose: 'SPRACHE WÄHLEN', wave: 'WELLE', ready: 'MACH DICH BEREIT', bossfight: 'BOSSKAMPF!',
       clear: 'WELLE GESCHAFFT!', bonus: 'BONUS', pickT: 'WÄHLE EINE GABE',
       pickK: 'A/D WÄHLEN   KLICK ODER ENTER NEHMEN', pickT2: 'TIPPE AUF EINE KARTE',
-      pause: 'PAUSE', resume: 'WEITER', tomenu: 'ZUM MENÜ', skiptut: 'TUTORIAL BEENDEN',
+      pause: 'PAUSE', resume: 'WEITER', tomenu: 'ZUM MENÜ', skiptut: 'ÜBERSPRINGEN',
       over: 'GEFALLEN', score: 'PUNKTE', kills: 'BESIEGT', rec: 'NEUER REKORD!', retry: 'NOCHMAL',
       ulti: 'ULTI', ultiReady: 'BEREIT!', combo: 'COMBO', parry: 'PARADE!', counter: 'KONTER!',
       blocked: 'GEBLOCKT', hp: 'LP', energy: 'ULTI', mute: 'TON AUS',
@@ -172,6 +172,7 @@
       shopHint: 'PFEILE WÄHLEN  ENTER KAUFEN  Q/E REITER  ESC ZURÜCK', shopHintT: 'TIPPE AUF EINEN SKIN',
       reroll: 'NEU WÜRFELN', coins: 'MÜNZEN',
       tn: { knight: 'RITTER', slime: 'SCHLEIM', bat: 'FLEDERMAUS', skeleton: 'SKELETT', orc: 'ORK', spider: 'SPINNE', ghost: 'GEIST', archer: 'BOGENSCHÜTZE', mage: 'MAGIER', golem: 'GOLEM' },
+      tapSound: 'TIPPEN FÜR TON', clickSound: 'KLICK ODER TASTE FÜR TON',
       saved: 'GESPEICHERT', saveOn: 'SPEICHERN: AN', saveOff: 'SPEICHERN: AUS', record: 'REKORD',
       overwrite: 'DEIN SPIELSTAND (WELLE {0}) WIRD ÜBERSCHRIEBEN. NEUES SPIEL STARTEN?',
       delAsk: 'FORTSCHRITT, REKORD UND TUTORIAL-STATUS WIRKLICH LÖSCHEN?',
@@ -188,7 +189,7 @@
       choose: 'CHOOSE LANGUAGE', wave: 'WAVE', ready: 'GET READY', bossfight: 'BOSS FIGHT!',
       clear: 'WAVE CLEARED!', bonus: 'BONUS', pickT: 'CHOOSE A BLESSING',
       pickK: 'A/D SELECT   CLICK OR ENTER TO TAKE', pickT2: 'TAP A CARD',
-      pause: 'PAUSED', resume: 'RESUME', tomenu: 'MAIN MENU', skiptut: 'END TUTORIAL',
+      pause: 'PAUSED', resume: 'RESUME', tomenu: 'MAIN MENU', skiptut: 'SKIP TUTORIAL',
       over: 'DEFEATED', score: 'SCORE', kills: 'KILLS', rec: 'NEW RECORD!', retry: 'RETRY',
       ulti: 'ULTI', ultiReady: 'READY!', combo: 'COMBO', parry: 'PARRY!', counter: 'COUNTER!',
       blocked: 'BLOCKED', hp: 'HP', energy: 'ULTI', mute: 'SOUND OFF',
@@ -219,6 +220,7 @@
       shopHint: 'ARROWS SELECT  ENTER BUY  Q/E TABS  ESC BACK', shopHintT: 'TAP A SKIN',
       reroll: 'REROLL', coins: 'COINS',
       tn: { knight: 'KNIGHT', slime: 'SLIME', bat: 'BAT', skeleton: 'SKELETON', orc: 'ORC', spider: 'SPIDER', ghost: 'GHOST', archer: 'ARCHER', mage: 'MAGE', golem: 'GOLEM' },
+      tapSound: 'TAP FOR SOUND', clickSound: 'CLICK OR PRESS A KEY FOR SOUND',
       saved: 'SAVED', saveOn: 'SAVING: ON', saveOff: 'SAVING: OFF', record: 'RECORD',
       overwrite: 'YOUR SAVE (WAVE {0}) WILL BE OVERWRITTEN. START A NEW GAME?',
       delAsk: 'REALLY DELETE PROGRESS, HIGH SCORE AND TUTORIAL STATUS?',
@@ -418,14 +420,16 @@
   const held = new Set();
   const pressed = {};
   const down = (a) => BIND[a].some((c) => held.has(c));
-  let audioReady = false, lastTouch = 0, mouseMoved = false;
+  let audioReady = false, audioInit = false, lastTouch = 0, mouseMoved = false;
+  const audioOn = () => !SND || !SND.running || SND.running();
+  // Browser erlauben Ton erst nach einer Nutzeraktion: bei jeder Aktion erneut versuchen, bis der Ton läuft
   function wakeAudio() {
     if (audioReady) return;
-    audioReady = true;
     try { SND && SND.unlock(); } catch (e) { /* optional */ }
-    applyAudio();
-    playStateMusic();
+    if (!audioInit) { audioInit = true; applyAudio(); playStateMusic(); }
+    audioReady = audioOn();
   }
+  for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click']) window.addEventListener(ev, wakeAudio, { capture: true, passive: true });
   function keyDown(code) {
     wakeAudio();
     if (held.has(code)) return;
@@ -1500,7 +1504,9 @@
       combo: 0, comboT: 0, shake: 0, flash: 0, freeze: 0, newHi: false, banner: null, tut: null, wave: 0, cleared: false,
     });
   }
-  function startGame() {
+  // Neuer Run: immer zuerst das Tutorial, danach Welle 1
+  function startGame() { startTutorial(); }
+  function beginWaves() {
     resetRun();
     G.state = 'play'; G.lobby = false;
     sfx('select');
@@ -1595,7 +1601,7 @@
     }
     if (TUT[tu.step] === 'done') {
       tu.doneT += dt;
-      if (tu.doneT > 3) startGame();
+      if (tu.doneT > 3) beginWaves();
     }
   }
 
@@ -1625,18 +1631,18 @@
     const r = savedRun(), items = [];
     if (r) items.push({ id: 'cont', label: t('cont'), sub: t('wave') + ' ' + r.w, icon: 'icon_continue' });
     items.push({ id: 'play', label: r ? t('newgame') : t('play'), icon: 'icon_play' });
-    items.push({ id: 'tut', label: t('tut'), icon: 'icon_tutorial', badge: G.tutDone ? '' : t('isnew') });
     if (SKINS.length) items.push({ id: 'shop', label: t('shop'), icon: 'coin', sub: String(shop.coins) });
     items.push({ id: 'settings', label: t('settings'), icon: 'icon_settings' });
     return items;
   }
   const MAIN = { x: 12, y: 60, w: 164 };
   const mainRects = (items) => items.map((_, i) => ({ x: MAIN.x + 14, y: MAIN.y + 6 + i * 19, w: MAIN.w - 22, h: 16 }));
-  const pauseItems = () => [
+  const basePause = () => [
     { id: 'resume', label: t('resume'), icon: 'icon_play' },
     { id: 'settings', label: t('settings'), icon: 'icon_settings' },
-    { id: 'menu', label: G.prev === 'tutorial' ? t('skiptut') : t('tomenu'), icon: 'icon_back' },
+    { id: 'menu', label: t('tomenu'), icon: 'icon_back' },
   ];
+  const pauseItems = () => { const b = basePause(); return G.prev === 'tutorial' ? [b[0], { id: 'skip', label: t('skiptut'), icon: 'icon_continue' }, ...b.slice(1)] : b; };
   const overItems = () => [{ id: 'retry', label: t('retry'), icon: 'icon_play' }, { id: 'menu', label: t('tomenu'), icon: 'icon_back' }];
   const dlgItems = () => [{ id: 'yes', label: t('yes'), icon: 'icon_check', center: true }, { id: 'no', label: t('no'), icon: 'icon_cross', center: true }];
   const consentItems = () => [{ id: 'yes', label: t('c_yes'), icon: 'icon_check', center: true }, { id: 'no', label: t('c_no'), icon: 'icon_cross', center: true }];
@@ -1936,7 +1942,6 @@
         const id = listInput(items, mainRects(items));
         if (id === 'cont') continueRun();
         else if (id === 'play') { const r = savedRun(); if (r) ask(t('overwrite', r.w), () => startGame()); else startGame(); }
-        else if (id === 'tut') startTutorial();
         else if (id === 'settings') openSettings();
         else if (id === 'shop') { sfx('select'); openShop(); }
         return;
@@ -1974,6 +1979,7 @@
         const items = pauseItems();
         const id = listInput(items, colRects(items, PAUSE_Y));
         if (id === 'resume') { G.state = G.prev; sfx('pause'); }
+        else if (id === 'skip') beginWaves();
         else if (id === 'settings') openSettings();
         else if (id === 'menu') goMenu();
         return;
@@ -2446,7 +2452,7 @@
   function drawPause() {
     dim(0.55);
     const items = pauseItems();
-    panel(W / 2 - 84, 36, 168, 112);
+    panel(W / 2 - 84, 36, 168, PAUSE_Y - 36 + items.length * 19 + 11);
     text(t('pause'), W / 2, 48, 3, '#f4f4f4', 'center');
     drawButtons(items, colRects(items, PAUSE_Y));
   }
@@ -2667,6 +2673,15 @@
     if (ready !== lastUltiReady) { lastUltiReady = ready; const b = document.querySelector('[data-k="T_special"]'); if (b) b.classList.toggle('ready', ready); }
     drawScreen(G.state);
     drawToast();
+    if (!audioReady && !settings.muted && ['lang', 'consent', 'menu'].includes(G.state)) {
+      if (!audioOn()) {
+        const hint = touchUI ? t('tapSound') : t('clickSound');
+        ctx.globalAlpha = 0.6 + 0.4 * Math.sin(G.time * 4);
+        icon('icon_music', W - textW(hint, 1) - 12, 11);
+        text(hint, W - 5, 4, 1, '#f4f4f4', 'right');
+        ctx.globalAlpha = 1;
+      } else audioReady = true;
+    }
   }
 
   // =====================================================================
@@ -2694,12 +2709,13 @@
   if (lg.pf_tut === '1') G.tutDone = true;
   if (!lang) G.langSel = lg.pf_lang ? (lg.pf_lang === 'en' ? 1 : 0) : /^de/i.test(navigator.language || '') ? 0 : 1;
   applyAudio();
+  wakeAudio(); // falls der Browser Ton sofort erlaubt, läuft die Musik direkt
   applyDomLang();
   applyTouchUI();
   resetRun();
   setTheme(0);
   // Für automatische Tests
-  window.__pf = { G, get P() { return P; }, shop, SKINS, PACKS, packState, openShop, openUpgrade, UPGRADES, sprites, startGame, startTutorial, spawnEnemy, setLang, DEVICE, Save, settings, continueRun };
+  window.__pf = { G, get P() { return P; }, shop, SKINS, PACKS, packState, openShop, openUpgrade, UPGRADES, sprites, startGame, beginWaves, startTutorial, spawnEnemy, setLang, DEVICE, Save, settings, continueRun };
   canvas.focus();
   requestAnimationFrame(frame);
 })();

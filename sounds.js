@@ -821,6 +821,7 @@
   }
 
   var SFX = {
+    running: function () { return !!ctx && ctx.state === 'running'; },
     unlock: function () {
       try {
         if (!AC) return;
