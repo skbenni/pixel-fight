@@ -1,22 +1,51 @@
 {
   "name": "Pixel Fighter",
   "short_name": "Pixel Fighter",
-  "description": "Kostenloses Pixel-Art Kampfspiel im Browser: Wellen, Bosse, Gaben und Skins.",
-  "lang": "de",
+  "description": "Free pixel art fighting game in your browser: waves, bosses, upgrades and skins.",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
   "orientation": "landscape",
   "background_color": "#0d0e17",
   "theme_color": "#0d0e17",
-  "categories": ["games", "entertainment"],
+  "categories": [
+    "games",
+    "entertainment"
+  ],
   "icons": [
-    { "src": "logo-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+    {
+      "src": "logo-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
   ],
   "screenshots": [
-    { "src": "screenshot-1.png", "sizes": "1280x720", "type": "image/png", "form_factor": "wide", "label": "Kampf gegen eine Gegnerwelle" },
-    { "src": "screenshot-2.png", "sizes": "1280x720", "type": "image/png", "form_factor": "wide", "label": "Bosskampf gegen den Frostdrachen" },
-    { "src": "screenshot-3.png", "sizes": "1280x720", "type": "image/png", "form_factor": "wide", "label": "Shop mit Skins" }
+    {
+      "src": "screenshot-1.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Fighting a wave of monsters"
+    },
+    {
+      "src": "screenshot-2.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Boss fight against the Frost Dragon"
+    },
+    {
+      "src": "screenshot-3.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Shop with skins"
+    }
   ]
 }

@@ -1,14 +1,14 @@
 'use strict';
 (function () {
   // =====================================================================
-  // Grundlagen
+  // Basics
   // =====================================================================
   const W = 320, H = 180, GROUND = 152, GRAV = 700, DT = 1 / 60;
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   const SPR = window.SPRITES || {};
   const SND = window.SFX || null;
-  const sfx = (n) => { try { SND && SND.play(n); } catch (e) { /* Ton ist optional */ } };
+  const sfx = (n) => { try { SND && SND.play(n); } catch (e) { /* sound is optional */ } };
   const music = (n) => { try { SND && SND.music(n); } catch (e) { /* optional */ } };
   const isMuted = () => { try { return !!(SND && SND.isMuted()); } catch (e) { return false; } };
 
@@ -18,8 +18,8 @@
   const inRect = (p, r) => p && p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h;
   const pick = (arr) => arr[(Math.random() * arr.length) | 0];
   // =====================================================================
-  // Speichern: nur mit Zustimmung, in Cookies. Bei file:// erlaubt der Browser
-  // keine Cookies, dann wird (mit derselben Zustimmung) localStorage genutzt.
+  // Saving: only with consent, in cookies. On file:// the browser allows
+  // no cookies, so localStorage is used instead (with the same consent).
   // =====================================================================
   const Save = (function () {
     const DATA = 'pf_save', CONSENT = 'pf_consent', AGE = 60 * 60 * 24 * 365;
@@ -38,10 +38,10 @@
     const setCookie = (n, v, age) => { document.cookie = n + '=' + encodeURIComponent(v) + '; max-age=' + age + '; path=/; SameSite=Lax'; };
     const raw = {
       get(n) { try { return cookieWorks ? getCookie(n) : localStorage.getItem(n); } catch (e) { return null; } },
-      set(n, v) { try { if (cookieWorks) setCookie(n, v, AGE); else localStorage.setItem(n, v); } catch (e) { /* voll/gesperrt */ } },
-      del(n) { try { if (cookieWorks) setCookie(n, '', 0); else localStorage.removeItem(n); } catch (e) { /* egal */ } },
+      set(n, v) { try { if (cookieWorks) setCookie(n, v, AGE); else localStorage.setItem(n, v); } catch (e) { /* full/blocked */ } },
+      del(n) { try { if (cookieWorks) setCookie(n, '', 0); else localStorage.removeItem(n); } catch (e) { /* ignore */ } },
     };
-    // Alte Einträge früherer Versionen (ohne Zustimmung gespeichert) einsammeln und entfernen
+    // Collect and remove entries of older versions (stored without consent)
     const legacy = {};
     try {
       for (const k of ['pf_lang', 'pf_highscore', 'pf_tut', 'pf_touch', 'pf_muted']) {
@@ -49,7 +49,7 @@
         if (v !== null) legacy[k] = v;
         localStorage.removeItem(k);
       }
-    } catch (e) { /* kein localStorage */ }
+    } catch (e) { /* no localStorage */ }
     const pack = (json) => { try { return 'b' + btoa(unescape(encodeURIComponent(json))); } catch (e) { return json; } };
     const unpack = (v) => { if (!v) return '{}'; if (v[0] !== 'b') return v; try { return decodeURIComponent(escape(atob(v.slice(1)))); } catch (e) { return '{}'; } };
     let consent = raw.get(CONSENT) === '1' ? true : null;
@@ -58,7 +58,7 @@
       try {
         const parsed = JSON.parse(unpack(raw.get(DATA)));
         if (parsed && typeof parsed === 'object') Object.assign(data, parsed);
-      } catch (e) { /* kaputter Spielstand: neu anfangen */ }
+      } catch (e) { /* broken save: start fresh */ }
     }
     return {
       where: cookieWorks ? 'cookie' : 'local',
@@ -70,7 +70,7 @@
       flush() {
         if (!consent) return;
         const v = pack(JSON.stringify(data));
-        if (cookieWorks && v.length > 3900) console.warn('Spielstand nahe am Cookie-Limit:', v.length);
+        if (cookieWorks && v.length > 3900) console.warn('Save data close to cookie limit:', v.length);
         raw.set(DATA, v);
       },
       setConsent(v, current) {
@@ -82,13 +82,13 @@
   })();
 
   // =====================================================================
-  // Geräteerkennung
+  // Device detection
   // =====================================================================
   const DEVICE = (function () {
     const ua = navigator.userAgent || '';
     const pts = navigator.maxTouchPoints || 0;
     const mm = (q) => window.matchMedia && window.matchMedia(q).matches;
-    const iPadOS = /Macintosh/.test(ua) && pts > 1; // iPads melden sich als Mac
+    const iPadOS = /Macintosh/.test(ua) && pts > 1; // iPads report themselves as Mac
     const touch = mm('(pointer: coarse)') || iPadOS || /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (pts > 0 && !mm('(pointer: fine)'));
     const shortSide = Math.min(window.screen.width, window.screen.height);
     let kind = 'desktop';
@@ -113,7 +113,7 @@
     equip: Object.assign({}, Save.get('equip', {})),
   };
   function saveShop() { Save.set('coins', shop.coins); Save.set('owned', [...shop.owned].join(',')); Save.set('equip', shop.equip); }
-  // Alle aktuellen Einstellungen (für den Moment der Zustimmung)
+  // All current settings (for the moment consent is given)
   const snapshot = () => ({ lang, touch: touchUI, mus: settings.mus, sfx: settings.sfx, shake: settings.shake, muted: settings.muted, hi: G.hi, tut: G.tutDone, coins: shop.coins, owned: [...shop.owned].join(','), equip: shop.equip });
   document.body.classList.add('dev-' + DEVICE.kind);
   function applyTouchUI() {
@@ -131,7 +131,7 @@
   window.addEventListener('orientationchange', () => setTimeout(resize, 200));
 
   // =====================================================================
-  // Sprache
+  // Language
   // =====================================================================
   const STR = {
     de: {
@@ -232,15 +232,17 @@
     },
   };
   let lang = Save.get('lang', null);
-  const LI = () => (lang === 'en' ? 1 : 0);
+  // Until a language is chosen: German for German browsers, English for everyone else
+  const autoLang = /^de/i.test(navigator.language || '') ? 'de' : 'en';
+  const LI = () => ((lang || autoLang) === 'en' ? 1 : 0);
   function t(key, ...args) {
-    const s = (STR[lang] || STR.de)[key];
+    const s = (STR[lang] || STR[autoLang])[key];
     if (typeof s !== 'string') return s === undefined ? key : s;
     return s.replace(/\{(\d)\}/g, (_, i) => args[i]);
   }
   const ctl = (a) => t(touchUI ? 'ctlT' : 'ctlK')[a];
   function applyDomLang() {
-    document.documentElement.lang = lang || 'de';
+    document.documentElement.lang = lang || autoLang;
     const set = (k, s) => { const b = document.querySelector(`[data-k="${k}"]`); if (b) b.textContent = s; };
     set('T_attack', t('t_hit')); set('T_block', t('t_block')); set('T_dash', t('t_dash'));
     set('T_special', t('t_ulti')); set('T_jump', t('t_jump'));
@@ -249,7 +251,7 @@
   }
 
   // =====================================================================
-  // Sprites backen
+  // Bake sprites
   // =====================================================================
   function hexToRgb(h) {
     h = String(h).replace('#', '');
@@ -272,7 +274,7 @@
     return o;
   }
   const sprites = {};
-  // override: optionale Palette-Überschreibung (Skins)
+  // override: optional palette override (skins)
   function bakeSprite(def, override) {
     const pal = {};
     for (const k in def.palette) pal[k] = hexToRgb(def.palette[k]);
@@ -300,10 +302,10 @@
     return out;
   }
   for (const name in SPR) {
-    try { sprites[name] = bakeSprite(SPR[name]); } catch (e) { console.warn('Sprite fehlerhaft:', name, e); }
+    try { sprites[name] = bakeSprite(SPR[name]); } catch (e) { console.warn('Broken sprite:', name, e); }
   }
 
-  // ---------- Skins (Palette-Swaps aus skins.js) ----------
+  // ---------- Skins (palette swaps from skins.js) ----------
   const SK = window.SKINS && Array.isArray(window.SKINS.skins) ? window.SKINS : { packs: [], skins: [] };
   const SKINS = SK.skins.filter((s) => s && s.id && SPR[s.target] && s.palette && Array.isArray(s.name));
   const SKIN = {};
@@ -316,7 +318,7 @@
     if (!s || s.target !== target) return target;
     try { sprites[key] = bakeSprite(SPR[target], s.palette); return key; } catch (e) { return target; }
   }
-  // Welches Sprite für ein Ziel gezeichnet wird (ausgerüsteter Skin oder Original)
+  // Which sprite is drawn for a target (equipped skin or original)
   const look = (target) => { const id = shop.equip[target]; return id && shop.owned.has(id) ? skinSprite(target, id) : target; };
   const AURA = {
     fire: ['#ef7d57', '#ffcd75'], ice: ['#73eff7', '#f4f4f4'], toxic: ['#a7f070', '#38b764'], shadow: ['#5d275d', '#b55088'],
@@ -329,7 +331,7 @@
     return fr ? fr.length : 1;
   }
   const hasAnim = (name, anim) => !!(sprites[name] && sprites[name].anims[anim]);
-  // x = Mitte, y = Fußlinie
+  // x = center, y = feet
   function drawSpr(name, anim, idx, x, y, flip, white, alpha) {
     const s = sprites[name];
     const fr = s && (s.anims[anim] || s.anims.idle || Object.values(s.anims)[0]);
@@ -345,7 +347,7 @@
   }
 
   // =====================================================================
-  // Pixel-Schrift 3x5 (mit Umlauten)
+  // 3x5 pixel font (with German umlauts)
   // =====================================================================
   const FONT = {
     A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110',
@@ -396,7 +398,7 @@
   }
 
   // =====================================================================
-  // Eingabe
+  // Input
   // =====================================================================
   const BIND = {
     left: ['ArrowLeft', 'KeyA', 'T_left'],
@@ -422,7 +424,7 @@
   const down = (a) => BIND[a].some((c) => held.has(c));
   let audioReady = false, audioInit = false, lastTouch = 0, mouseMoved = false;
   const audioOn = () => !SND || !SND.running || SND.running();
-  // Browser erlauben Ton erst nach einer Nutzeraktion: bei jeder Aktion erneut versuchen, bis der Ton läuft
+  // Browsers only allow audio after a user gesture: retry on every gesture until audio runs
   function wakeAudio() {
     if (audioReady) return;
     try { SND && SND.unlock(); } catch (e) { /* optional */ }
@@ -442,9 +444,9 @@
     if (!e.repeat) keyDown(e.code);
   });
   window.addEventListener('keyup', (e) => keyUp(e.code));
-  // Maus: links = Schlag, rechts = Block (mousedown feuert pro Taste, auch bei gleichzeitig gedrückten Tasten)
+  // Mouse: left = attack, right = block (mousedown fires per button, even when both are held)
   window.addEventListener('mousedown', (e) => {
-    if (Date.now() - lastTouch < 800) return; // simulierte Mausevents nach Touch ignorieren
+    if (Date.now() - lastTouch < 800) return; // ignore emulated mouse events after touch
     if (e.button === 0 || e.button === 2) { e.preventDefault(); keyDown('M' + e.button); }
   });
   window.addEventListener('mouseup', (e) => keyUp('M' + e.button));
@@ -480,7 +482,7 @@
   });
 
   // =====================================================================
-  // Spielwerte
+  // Game data
   // =====================================================================
   const TYPES = {
     slime: { ai: 'ram', hp: 22, spd: 28, dmg: 8, range: 14, bw: 12, bh: 10, windup: 0.4, strike: 0.45, recover: 0.5, cd: 1.0, score: 10, kb: 1.2, lunge: [95, -130], color: '#38b764' },
@@ -547,7 +549,7 @@
     { id: 'djump', once: true, n: ['DOPPELSPRUNG', 'DOUBLE JUMP'], d: [['SPRINGE NOCH', 'EINMAL IN', 'DER LUFT'], ['JUMP AGAIN', 'IN MIDAIR']], apply: (p) => { p.maxJumps = 2; } },
     { id: 'dashblade', once: true, n: ['KLINGENSPRINT', 'BLADE DASH'], d: [['DASH VERLETZT', 'GEGNER'], ['DASH HURTS', 'ENEMIES']], apply: (p) => { p.dashBlade = true; } },
     { id: 'wrath', r: 1, n: ['ZORN', 'WRATH'], d: [['+40% ULTI-', 'SCHADEN'], ['+40% ULTI', 'DAMAGE']], apply: (p) => { p.ultiMul *= 1.4; } },
-    // ---- neue Gaben ----
+    // ---- newer upgrades ----
     { id: 'crit', r: 1, n: ['KRITISCHER HIEB', 'CRITICAL STRIKE'], d: [['+15% CHANCE AUF', 'DOPPELTEN SCHADEN'], ['+15% CHANCE FOR', 'DOUBLE DAMAGE']], apply: (p) => { p.crit = Math.min(0.75, p.crit + 0.15); } },
     { id: 'armor', n: ['PANZERUNG', 'PLATE ARMOR'], d: [['-15% ERLITTENER', 'SCHADEN'], ['-15% DAMAGE', 'TAKEN']], apply: (p) => { p.armor *= 0.85; } },
     { id: 'regen', n: ['REGENERATION', 'REGENERATION'], d: [['+1 LP ALLE', '2 SEKUNDEN'], ['+1 HP EVERY', '2 SECONDS']], apply: (p) => { p.regen += 0.5; } },
@@ -570,13 +572,13 @@
     { w: 5, col: '#41a6f6', n: ['SELTEN', 'RARE'] },
     { w: 2, col: '#b55088', n: ['EPISCH', 'EPIC'] },
   ];
-  // Spielerwerte, die im Spielstand gesichert werden
+  // Player stats stored in the run checkpoint
   const STAT_KEYS = ['maxHp', 'dmg', 'spd', 'vamp', 'eGain', 'blockMul', 'parryWin', 'reach', 'maxJumps', 'ultiMul', 'crit', 'thorns',
     'regen', 'magnet', 'greed', 'armor', 'dashCdMul', 'burn', 'chain', 'comboTime', 'ultiStart', 'execute', 'luck'];
   const FLAG_KEYS = ['dashBlade', 'frost', 'swordWave', 'secondWind'];
 
   // =====================================================================
-  // Zustand
+  // State
   // =====================================================================
   const G = {
     state: lang ? (Save.consent === null ? 'consent' : 'menu') : 'lang', prev: 'play', wave: 0, score: 0, hi: +Save.get('hi', 0) || 0, kills: 0, time: 0,
@@ -601,7 +603,7 @@
   const eBox = (e) => ({ x: e.x - e.T.bw / 2, y: e.y - e.T.bh, w: e.T.bw, h: e.T.bh });
 
   // =====================================================================
-  // Effekte
+  // Effects
   // =====================================================================
   function fxSpr(name, x, y, fps = 18, flip = false) {
     G.fx.push({ name, x, y, t: 0, fps, flip, len: animLen(name, 'idle') });
@@ -631,7 +633,7 @@
   }
 
   // =====================================================================
-  // Spieler
+  // Player
   // =====================================================================
   function setP(s) { P.state = s; P.t = 0; }
 
@@ -646,7 +648,7 @@
 
   function playerHit() {
     const p = P, reach = 26 * p.reach, heavy = p.step === 2;
-    // beginnt leicht hinter der Körpermitte, damit auch Gegner getroffen werden, die direkt am Ritter kleben
+    // starts slightly behind the body center so enemies hugging the knight still get hit
     const box = { x: p.face > 0 ? p.x - 6 : p.x - 2 - reach, y: p.y - 22, w: reach + 8, h: 22 };
     const dmg = (heavy ? 16 : 10) * p.dmg;
     for (const e of G.enemies) {
@@ -680,7 +682,7 @@
     tutEvent('ulti');
   }
 
-  // Gibt true zurück, wenn der Angriff angekommen ist (Treffer oder Block)
+  // Returns true if the attack connected (hit or block)
   function hurtPlayer(dmg, srcX, attacker) {
     const p = P;
     if (p.state === 'dead' || p.inv > 0 || p.state === 'special') return false;
@@ -832,7 +834,7 @@
   }
 
   // =====================================================================
-  // Gegner
+  // Enemies
   // =====================================================================
   function spawnEnemy(type, opt = {}) {
     const T = TYPES[type], n = Math.max(1, G.wave), loop = loopOf(n);
@@ -865,7 +867,7 @@
   const speedOf = (e) => e.T.spd * (e.enraged ? 1.35 : 1) * (e.elite ? 1.15 : 1) * (e.slowT > 0 ? 0.55 : 1);
 
   function hitEnemy(e, dmg, dir, force, special, crit) {
-    // Golem-Schild: Treffer von vorne prallen ab (außer schwerer Hieb, Ulti, Konter)
+    // Golem shield: frontal hits bounce off (except heavy blow, ulti, counter)
     if (e.T.shield && !special && force < 1.5 && dir === -e.face && e.state !== 'hurt') {
       e.blockT = 0.3;
       sfx('shieldHit'); fxSpr('spark', e.x + e.face * 8, e.y - e.T.bh / 2);
@@ -1262,7 +1264,7 @@
           }
           break;
         case 'recover':
-          // landet kurz am Boden: Zeit für Gegenangriffe
+          // lands briefly: window for counterattacks
           e.vx *= 0.85; e.vy = (GROUND - e.y) * 4;
           if (e.t > T.recover * rate(e)) { setE(e, 'move'); e.cd = T.cd * rand(0.8, 1.2) * rate(e); }
           break;
@@ -1330,7 +1332,7 @@
   }
 
   // =====================================================================
-  // Projektile, Pickups, Partikel
+  // Projectiles, pickups, particles
   // =====================================================================
   function updateProjs(dt) {
     for (const f of G.projs) {
@@ -1412,7 +1414,7 @@
     G.shake = Math.max(0, G.shake - dt * 14);
     G.flash = Math.max(0, G.flash - dt);
     if (G.banner) { G.banner.time += dt; if (G.banner.time > G.banner.dur) G.banner = null; }
-    // Umgebung: Glut im Inferno, Schnee im Frost
+    // Ambience: embers in Inferno, snow in Frost
     const th = THEMES[Math.max(0, G.theme)];
     if (th.embers && Math.random() < 0.25) G.amb.push({ x: rand(0, W), y: GROUND, vx: rand(-6, 6), vy: rand(-28, -12), life: rand(2, 4), col: Math.random() < 0.5 ? '#ef7d57' : '#ffcd75' });
     if (th.snow && Math.random() < 0.35) G.amb.push({ x: rand(-10, W), y: -2, vx: rand(4, 12), vy: rand(10, 22), life: 12, col: '#f4f4f4' });
@@ -1421,7 +1423,7 @@
   }
 
   // =====================================================================
-  // Wellen
+  // Waves
   // =====================================================================
   function buildQueue(n) {
     const th = THEMES[themeOf(n)], loop = loopOf(n);
@@ -1457,7 +1459,7 @@
     if (P && P.ultiStart && n > 1) addEnergy(P.ultiStart);
     saveRun();
   }
-  // Checkpoint zu Beginn jeder Welle
+  // Checkpoint at the start of every wave
   function saveRun() {
     if (!Save.consent || !P) return;
     const p = P, r3 = (v) => Math.round(v * 1000) / 1000;
@@ -1481,7 +1483,7 @@
       for (const k of STAT_KEYS) p[k] = num0(r.st[k], p[k]);
       for (const k of FLAG_KEYS) p[k] = Array.isArray(r.fl) && r.fl.includes(k);
     } else {
-      // Spielstand der Vorversion
+      // save from an older version
       Object.assign(p, {
         maxHp: num0(r.mh, 100), dmg: num0(r.dmg, 1), spd: num0(r.spd, 1), vamp: num0(r.vamp, 0), eGain: num0(r.eg, 1),
         blockMul: num0(r.bm, 0.25), parryWin: num0(r.pw, 0.15), reach: num0(r.re, 1), maxJumps: num0(r.mj, 1),
@@ -1504,7 +1506,7 @@
       combo: 0, comboT: 0, shake: 0, flash: 0, freeze: 0, newHi: false, banner: null, tut: null, wave: 0, cleared: false,
     });
   }
-  // Neuer Run: immer zuerst das Tutorial, danach Welle 1
+  // New run: always the tutorial first, then wave 1
   function startGame() { startTutorial(); }
   function beginWaves() {
     resetRun();
@@ -1606,7 +1608,7 @@
   }
 
   // =====================================================================
-  // Menüs
+  // Menus
   // =====================================================================
   const fsAvailable = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
   const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
@@ -1615,7 +1617,7 @@
       const el = document.documentElement;
       if (isFull()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
       else (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
-    } catch (e) { /* nicht unterstützt */ }
+    } catch (e) { /* not supported */ }
   }
   function toggleMute() { settings.muted = !settings.muted; applyAudio(); Save.set('muted', settings.muted); }
   const toast = (s, ic) => { G.toast = { t: s, time: 0, icon: ic }; };
@@ -1654,7 +1656,7 @@
   const PAUSE_Y = 82, OVER_Y = 124, DLG_Y = 116, CONSENT_Y = 136;
   const langRects = () => [{ x: W / 2 - 100, y: 70, w: 90, h: 34 }, { x: W / 2 + 10, y: 70, w: 90, h: 34 }];
 
-  // Liefert die id des gewählten Eintrags oder null
+  // Returns the id of the chosen entry or null
   function listInput(items, rects, horizontal) {
     const n = items.length, ok = (i) => !items[i].disabled;
     if (mouseMoved && G.mouse) {
@@ -1670,14 +1672,14 @@
     return null;
   }
 
-  // Ja/Nein-Dialog über dem aktuellen Bildschirm
+  // Yes/no dialog over the current screen
   function ask(textStr, yes) {
     G.dlg = { text: textStr, yes, from: G.state, fromSel: G.sel };
-    G.state = 'confirm'; G.sel = 1; // Standard: NEIN
+    G.state = 'confirm'; G.sel = 1; // default: NO
   }
 
   // =====================================================================
-  // Shop: Skins einzeln oder als Paket
+  // Shop: skins individually or as a pack
   // =====================================================================
   const TABS = ['packs', 'knight', 'enemies', 'bosses'];
   const BOSS_T = ['slimeking', 'lich', 'boss', 'dragon'];
@@ -1731,7 +1733,7 @@
       for (let i = 0; i < (big ? 30 : 12); i++) G.parts.push({ x: SHOP_DETAIL.x + SHOP_DETAIL.w / 2 + rand(-20, 20), y: 100, vx: rand(-60, 60), vy: rand(-120, -40), life: 0.8, max: 0.8, col: pick(['#ffcd75', '#f4f4f4', '#ef7d57']), s: 1, grav: 1 });
     });
   }
-  // which: 1 = Hauptknopf, 2 = Zweitknopf
+  // actions: [0] = main button, [1] = second button
   function shopActions(item) {
     if (!item) return [];
     if (item.kind === 'default') {
@@ -1802,7 +1804,7 @@
     else if (inRect(c, SHOP_BTN2)) run(acts[1]);
   }
 
-  // ---------- Einstellungen ----------
+  // ---------- Settings ----------
   function setVol(k, v) {
     const nv = clamp(Math.round(v), 0, 10);
     if (nv === settings[k]) return;
@@ -1914,7 +1916,7 @@
     G.time += dt;
     if (pressed.mute) toggleMute();
     if (G.toast) { G.toast.time += dt; if (G.toast.time > 2) G.toast = null; }
-    // Schlag-Eingaben während des Treffer-Stopps nicht verlieren
+    // do not lose attack inputs during hitstop
     if (P && pressed.attack && G.freeze > 0) P.buf = 0.18;
     switch (G.state) {
       case 'lang': {
@@ -2033,7 +2035,7 @@
   }
 
   // =====================================================================
-  // Hintergrund
+  // Background
   // =====================================================================
   const bg = document.createElement('canvas');
   bg.width = W; bg.height = H;
@@ -2065,7 +2067,7 @@
       }
       b.globalAlpha = 1;
     } else {
-      // Glühender Horizont
+      // Glowing horizon
       const g = b.createLinearGradient(0, GROUND - 70, 0, GROUND);
       g.addColorStop(0, 'rgba(239,125,87,0)'); g.addColorStop(1, 'rgba(239,125,87,0.35)');
       b.fillStyle = g; b.fillRect(0, GROUND - 70, W, 70);
@@ -2286,7 +2288,7 @@
     ctx.fillRect(0, 0, W, H);
   }
   // ---------- Pixel-UI ----------
-  // 9-Slice: Ecken bleiben, Kanten und Mitte werden gestreckt
+  // 9-slice: corners stay, edges and center stretch
   function nine(name, frame, x, y, w, h, c) {
     const s = sprites[name];
     x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
@@ -2344,7 +2346,7 @@
   }
   const drawButtons = (items, rects) => items.forEach((it, i) => button(rects[i], it, i === G.sel));
 
-  // ---------- Lobby: Ritter am Lagerfeuer ----------
+  // ---------- Lobby: knight at the campfire ----------
   const FIRE_X = 192;
   function drawLobby() {
     const gy = GROUND, fl = Math.sin(G.time * 11) * 2 + Math.sin(G.time * 7.3) * 1.5;
@@ -2515,7 +2517,7 @@
     if (G.overT > 1) { const items = overItems(); drawButtons(items, colRects(items, OVER_Y)); }
   }
 
-  // ---------- Shop zeichnen ----------
+  // ---------- Shop drawing ----------
   function drawScaled(name, anim, idx, cx, bottom, sc, flip) {
     const s = sprites[name];
     const fr = s && (s.anims[anim] || s.anims.idle);
@@ -2565,18 +2567,18 @@
     const pages = Math.max(1, Math.ceil(items.length / PER_PAGE));
     const onPage = items.slice(S.page * PER_PAGE, S.page * PER_PAGE + PER_PAGE);
     const cur = onPage[S.sel];
-    // Kopfzeile
+    // Header
     button(SHOP_BACK, { label: t('back'), icon: 'icon_back' }, G.mouse && inRect(G.mouse, SHOP_BACK));
     text(t('shop'), 106, 4, 2, '#ffcd75', 'center');
     drawSpr('coin', 'idle', G.time * 8, W - 8, 15);
     text(shop.coins, W - 15, 7, 1, '#ffcd75', 'right');
-    // Reiter
+    // Tabs
     TABS.forEach((tb, i) => {
       const r = shopTab(i), on = i === S.tab;
       if (!nine('ui_button', on ? 1 : 0, r.x, r.y, r.w, r.h, 5)) { ctx.fillStyle = on ? '#3b5dc9' : '#29366f'; ctx.fillRect(r.x, r.y, r.w, r.h); }
       text(t('tab_' + tb), r.x + r.w / 2, r.y + 4, 1, on ? '#ffcd75' : '#f4f4f4', 'center');
     });
-    // Raster
+    // Grid
     onPage.forEach((it, i) => drawShopCard(shopCard(i), it, i === S.sel && !G.under));
     if (pages > 1) {
       const pc = (S.page + 1) + '/' + pages;
@@ -2584,7 +2586,7 @@
       if (S.page > 0) { icon('icon_arrowL', PAGER_L.x + 8, PAGER_L.y + 10); if (!sprites.icon_arrowL) text('<', PAGER_L.x + 6, PAGER_L.y + 3, 1, '#ffcd75'); }
       if (S.page < pages - 1) { icon('icon_arrowR', PAGER_R.x + 8, PAGER_R.y + 10); if (!sprites.icon_arrowR) text('>', PAGER_R.x + 6, PAGER_R.y + 3, 1, '#ffcd75'); }
     }
-    // Detailansicht
+    // Detail panel
     const D = SHOP_DETAIL;
     panel(D.x, D.y, D.w, D.h);
     if (cur) {
@@ -2594,7 +2596,7 @@
         const ps = packState(cur.pack);
         title = packName(cur.pack); sub = t('pack'); subCol = cur.pack.color;
         info = t('ownedOf', ps.owned.length, ps.list.length);
-        // Vorschau: Ritter + zwei Gegner des Pakets
+        // Preview: knight + two enemies of the pack
         const show = ['knight', 'skeleton', 'slime'].map((tg) => SKINS.find((s) => s.pack === cur.pack.id && s.target === tg)).filter(Boolean);
         show.forEach((s, i) => drawScaled(skinSprite(s.target, s.id), 'idle', G.time * 3 + i, D.x + 22 + i * 30, D.y + 88, s.target === 'knight' ? 1.5 : 1, i > 0));
       } else {
@@ -2666,7 +2668,7 @@
     if (G.lobby) drawLobby();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (G.flash > 0) { ctx.globalAlpha = Math.min(0.7, G.flash * 1.5); ctx.fillStyle = '#f4f4f4'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
-    // Touch-Knöpfe nur im Spiel zeigen, damit sie Menüs nicht verdecken
+    // Show touch buttons only in play so they do not cover menus
     const ingame = G.state === 'play' || G.state === 'tutorial';
     if (ingame !== lastIngame) { lastIngame = ingame; document.body.classList.toggle('ingame', ingame); }
     const ready = !!(P && P.energy >= 100 && ingame);
@@ -2685,7 +2687,7 @@
   }
 
   // =====================================================================
-  // Schleife
+  // Loop
   // =====================================================================
   let last = performance.now(), acc = 0;
   function frame(now) {
@@ -2703,18 +2705,18 @@
     requestAnimationFrame(frame);
   }
 
-  // Werte früherer Versionen übernehmen (werden erst mit Zustimmung gespeichert)
+  // Take over values from older versions (stored only after consent)
   const lg = Save.legacy;
   if (lg.pf_highscore) G.hi = Math.max(G.hi, +lg.pf_highscore || 0);
   if (lg.pf_tut === '1') G.tutDone = true;
-  if (!lang) G.langSel = lg.pf_lang ? (lg.pf_lang === 'en' ? 1 : 0) : /^de/i.test(navigator.language || '') ? 0 : 1;
+  if (!lang) G.langSel = lg.pf_lang ? (lg.pf_lang === 'en' ? 1 : 0) : autoLang === 'de' ? 0 : 1;
   applyAudio();
-  wakeAudio(); // falls der Browser Ton sofort erlaubt, läuft die Musik direkt
+  wakeAudio(); // if the browser allows audio right away, music starts immediately
   applyDomLang();
   applyTouchUI();
   resetRun();
   setTheme(0);
-  // Für automatische Tests
+  // For automated tests
   window.__pf = { G, get P() { return P; }, shop, SKINS, PACKS, packState, openShop, openUpgrade, UPGRADES, sprites, startGame, beginWaves, startTutorial, setTheme, spawnEnemy, setLang, DEVICE, Save, settings, continueRun };
   canvas.focus();
   requestAnimationFrame(frame);
