@@ -1004,11 +1004,18 @@
         if (!AC) return;
         var fresh = !ctx;
         if (!init()) return;
-        if (ctx.state === 'suspended' && ctx.resume) {
+        if (ctx.state !== 'running' && ctx.state !== 'closed' && ctx.resume) {
           var p = ctx.resume();
           if (p && p.catch) p.catch(function () { });
         }
         if (fresh && wantedTrack && !current) startTrack(wantedTrack);
+      } catch (e) { }
+    },
+    setHidden: function (h) { // tab in background: silence everything
+      try {
+        if (!ctx) return;
+        var p = h ? ctx.suspend() : ctx.resume();
+        if (p && p.catch) p.catch(function () { });
       } catch (e) { }
     },
     play: function (name) {
