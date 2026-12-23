@@ -54,19 +54,21 @@
     const unpack = (v) => { if (!v) return '{}'; if (v[0] !== 'b') return v; try { return decodeURIComponent(escape(atob(v.slice(1)))); } catch (e) { return '{}'; } };
     let consent = raw.get(CONSENT) === '1' ? true : null;
     const data = {};
-    if (consent) {
+    const load = () => {
       try {
         const parsed = JSON.parse(unpack(raw.get(DATA)));
-        if (parsed && typeof parsed === 'object') Object.assign(data, parsed);
-      } catch (e) { /* broken save: start fresh */ }
-    }
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch (e) { return {}; /* broken save: start fresh */ }
+    };
+    if (consent) Object.assign(data, load());
     return {
       where: cookieWorks ? 'cookie' : 'local',
       legacy,
       get consent() { return consent; },
       get(k, d) { return data[k] !== undefined ? data[k] : d; },
-      set(k, v) { data[k] = v; this.flush(); },
-      del(k) { delete data[k]; this.flush(); },
+      // take over what another tab has saved meanwhile, change only this key
+      set(k, v) { if (consent) Object.assign(data, load()); data[k] = v; this.flush(); },
+      del(k) { if (consent) Object.assign(data, load()); delete data[k]; this.flush(); },
       flush() {
         if (!consent) return;
         const v = pack(JSON.stringify(data));
@@ -175,7 +177,7 @@
       tapSound: 'TIPPEN FÜR TON', clickSound: 'KLICK ODER TASTE FÜR TON',
       saved: 'GESPEICHERT', saveOn: 'SPEICHERN: AN', saveOff: 'SPEICHERN: AUS', record: 'REKORD',
       overwrite: 'DEIN SPIELSTAND (WELLE {0}) WIRD ÜBERSCHRIEBEN. NEUES SPIEL STARTEN?',
-      delAsk: 'FORTSCHRITT, REKORD UND TUTORIAL-STATUS WIRKLICH LÖSCHEN?',
+      delAsk: 'FORTSCHRITT, REKORD, MÜNZEN UND ALLE GEKAUFTEN SKINS WIRKLICH LÖSCHEN?',
       saveOffAsk: 'SPEICHERN AUSSCHALTEN? ALLE GESPEICHERTEN DATEN WERDEN GELÖSCHT.', deleted: 'GELÖSCHT', sure: 'BIST DU SICHER?',
       t_hit: 'SCHLAG', t_block: 'BLOCK', t_dash: 'DASH', t_ulti: 'ULTI', t_jump: 'SPRUNG',
       themes: ['DER DUNKELWALD', 'DIE GRUFT', 'DAS INFERNO', 'DIE FROSTGIPFEL', 'DIE GLUTWÜSTE', 'DER GIFTSUMPF', 'DIE STURMFESTUNG'],
@@ -224,7 +226,7 @@
       tapSound: 'TAP FOR SOUND', clickSound: 'CLICK OR PRESS A KEY FOR SOUND',
       saved: 'SAVED', saveOn: 'SAVING: ON', saveOff: 'SAVING: OFF', record: 'RECORD',
       overwrite: 'YOUR SAVE (WAVE {0}) WILL BE OVERWRITTEN. START A NEW GAME?',
-      delAsk: 'REALLY DELETE PROGRESS, HIGH SCORE AND TUTORIAL STATUS?',
+      delAsk: 'REALLY DELETE PROGRESS, HIGH SCORE, COINS AND ALL PURCHASED SKINS?',
       saveOffAsk: 'TURN OFF SAVING? ALL SAVED DATA WILL BE DELETED.', deleted: 'DELETED', sure: 'ARE YOU SURE?',
       t_hit: 'HIT', t_block: 'BLOCK', t_dash: 'DASH', t_ulti: 'ULTI', t_jump: 'JUMP',
       themes: ['THE DARK FOREST', 'THE CRYPT', 'THE INFERNO', 'THE FROST PEAKS', 'THE SCORCHED DESERT', 'THE TOXIC BOG', 'THE STORM KEEP'],
@@ -428,7 +430,7 @@
   const audioOn = () => !SND || !SND.running || SND.running();
   // Browsers only allow audio after a user gesture: retry on every gesture until audio runs
   function wakeAudio() {
-    if (audioReady) return;
+    if (audioReady && audioOn()) return;
     try { SND && SND.unlock(); } catch (e) { /* optional */ }
     if (!audioInit) { audioInit = true; applyAudio(); playStateMusic(); }
     audioReady = audioOn();
@@ -442,6 +444,7 @@
   }
   const keyUp = (code) => held.delete(code);
   window.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (codeActions[e.code]) e.preventDefault();
     if (!e.repeat) keyDown(e.code);
   });
@@ -457,7 +460,10 @@
   document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
   document.addEventListener('gesturestart', (e) => e.preventDefault());
   window.addEventListener('blur', () => { held.clear(); autoPause(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) autoPause();
+    try { SND && SND.setHidden && SND.setHidden(document.hidden); } catch (e) { /* optional */ }
+  });
 
   document.querySelectorAll('#touch button').forEach((b) => {
     const k = b.dataset.k;
@@ -898,11 +904,12 @@
     return e;
   }
   const alive = () => G.enemies.filter((e) => e.state !== 'dead').length;
-  function setE(e, s) { e.state = s; e.t = 0; }
+  function setE(e, s) { if (e.state === 'dead') return; e.state = s; e.t = 0; }
   const rate = (e) => (e.enraged ? 0.7 : 1) * (e.elite ? 0.85 : 1) * (e.slowT > 0 ? 1.4 : 1);
   const speedOf = (e) => e.T.spd * (e.enraged ? 1.35 : 1) * (e.elite ? 1.15 : 1) * (e.slowT > 0 ? 0.55 : 1);
 
   function hitEnemy(e, dmg, dir, force, special, crit) {
+    if (e.state === 'dead') return;
     // Duelists parry light frontal hits and riposte at once
     if (e.T.parry && !special && force < 1.5 && dir === -e.face && !e.under && ['move', 'recover', 'windup'].includes(e.state) && Math.random() < e.T.parry) {
       e.blockT = 0.35;
@@ -989,8 +996,9 @@
   }
 
   function killEnemy(e, dir) {
+    if (e.state === 'dead') return;
     setE(e, 'dead');
-    e.hp = 0; e.vx = dir * 70; e.vy = -100;
+    e.hp = 0; e.vx = dir * 70; e.vy = -100; e.tongue = 0;
     if (e.type !== 'dummy' && P) addEnergy(4 * P.eGain);
     const pts = Math.round(e.T.score * comboMult() * (e.elite ? 2.5 : 1));
     G.score += pts; G.kills++;
@@ -1564,7 +1572,13 @@
       if (e.t > e.stun) setE(e, 'move');
     } else if (P.state === 'dead') {
       e.vx *= 0.8; if (T.fly) e.vy *= 0.8;
-    } else AI[T.ai](e, dx, Math.abs(dx));
+    } else {
+      AI[T.ai](e, dx, Math.abs(dx));
+      if (!e.entered) { // always walk into the arena first, even if the player hugs the edge
+        if (e.state === 'windup') setE(e, 'move');
+        if (e.state === 'move') e.vx = (e.x < W / 2 ? 1 : -1) * speedOf(e);
+      }
+    }
 
     if (!T.fly) e.vy += GRAV * dt;
     e.x += e.vx * dt; e.y += e.vy * dt;
@@ -1715,7 +1729,7 @@
     }
     return q;
   }
-  function startWave(n) {
+  function startWave(n, resumed) {
     // random wave events for variety (not on boss waves, not in the first waves)
     G.mod = !isBossWave(n) && n >= 3 && Math.random() < 0.3 ? pick(['swarm', 'elite', 'ambush']) : null;
     G.wave = n; G.queue = buildQueue(n); G.spawnT = 1.4; G.cleared = false; G.clearT = 0;
@@ -1729,7 +1743,7 @@
       music(THEMES[ti].music);
     }
     sfx('waveStart');
-    if (P && P.ultiStart && n > 1) addEnergy(P.ultiStart);
+    if (P && P.ultiStart && n > 1 && !resumed) addEnergy(P.ultiStart);
     saveRun();
   }
   // Checkpoint at the start of every wave
@@ -1770,7 +1784,7 @@
     G.score = num0(r.s, 0); G.kills = num0(r.k, 0);
     G.state = 'play'; G.lobby = false;
     sfx('select');
-    startWave(Math.max(1, Math.floor(r.w)));
+    startWave(Math.max(1, Math.floor(r.w)), true);
   }
   function resetRun() {
     P = newPlayer();
@@ -1897,6 +1911,12 @@
   function setLang(l) { lang = l; Save.set('lang', l); applyDomLang(); }
 
   function goMenu() {
+    if (P && G.wave) {
+      if (G.score > G.hi) { G.hi = G.score; Save.set('hi', G.hi); }
+      if (P.state === 'dead') Save.del('run'); // leaving during the death animation is still a defeat
+    }
+    const r = G.wave ? savedRun() : null; // checkpoint will be replayed: drop coins earned since then
+    if (r) shop.coins = Math.max(0, shop.coins - Math.max(0, P.runCoins - (+r.rc || 0)));
     saveShop();
     resetRun();
     G.state = 'menu'; G.lobby = true; G.sel = 0;
@@ -2059,7 +2079,6 @@
     S.page = Math.floor(gi / PER_PAGE); S.sel = gi % PER_PAGE;
     const onPage = items.slice(S.page * PER_PAGE, S.page * PER_PAGE + PER_PAGE);
     if (mouseMoved && G.mouse) {
-      onPage.forEach((_, i) => { if (inRect(G.mouse, shopCard(i)) && S.sel !== i) { S.sel = i; sfx('menu'); } });
       mouseMoved = false;
     }
     const acts = shopActions(items[S.page * PER_PAGE + S.sel]);
@@ -2276,7 +2295,7 @@
       }
       case 'tutorial':
         if (pressed.pause) { autoPause(); sfx('pause'); return; }
-        if (G.freeze > 0) { G.freeze -= dt; return; }
+        if (G.freeze > 0) { G.freeze -= dt; G.held = true; return; }
         updateWorld(dt);
         if (P.state === 'dead') { P.hp = P.maxHp; setP('idle'); }
         updateTutorial(dt);
@@ -2284,7 +2303,7 @@
     }
     // play
     if (pressed.pause) { autoPause(); sfx('pause'); return; }
-    if (G.freeze > 0) { G.freeze -= dt; return; }
+    if (G.freeze > 0) { G.freeze -= dt; G.held = true; return; }
     updateWorld(dt);
     if (P.state === 'dead') return;
     if (G.queue.length) {
@@ -2985,7 +3004,8 @@
     acc += d;
     while (acc >= DT) {
       try { update(DT); } catch (e) { console.error(e); }
-      for (const k in pressed) delete pressed[k];
+      for (const k in pressed) if (!(G.held && (k === 'dash' || k === 'jump' || k === 'special'))) delete pressed[k];
+      G.held = false;
       G.click = null;
       acc -= DT;
     }
